@@ -1,5 +1,7 @@
 > **START HERE WAJIB:** [MASTER PROJECT STATUS](MASTER_PROJECT_STATUS.md). Baca dokumen induk terlebih dahulu setiap pindah session.
 >
+> **DUA REPO WAJIB:** public `odoofromzero`, private `ya-bakery-internal` (lihat MASTER PROJECT STATUS §0A). Baca keputusan bisnis internal sesuai scope; jangan publikasi isi private.
+>
 > **KOREKSI OWNER 2026-Dec-13:** WIP sudah teridentifikasi dari kategori produk, BoM dan dapur pembuat sudah tersedia. WIP01 bukan membangun/mengimpor ulang master. Verifikasi terarah hanya jika diperlukan untuk desain atau ada ketidakcocokan; gunakan konfigurasi existing. Fokus baru WIP Planning berbasis Maximum Stock dan reuse native MO, Inventory, Transfer, Scrap. Min/Max, forecast dan formula masih usulan, belum final. Bagian 8 di bawah adalah proposal historis, dipersempit oleh koreksi ini.
 
 # CHECKPOINT — 2026-Dec-12 — WIP Management design entry

@@ -1,14 +1,25 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
-Pembaruan: 2026-Dec-13 WIB. Scope: YA Bakery, Odoo 19 Community, repository yussyakmal-dotcom/odoofromzero, main.
+Pembaruan: 2026-Dec-13 WIB. Scope: YA Bakery, Odoo 19 Community, dua repository (public code/doc dan private business documentation), branch main.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.
 
 ## 0. START HERE — urutan membaca
 1. Baca file ini secara utuh sebelum mengusulkan desain, mengubah kode atau meminta audit.
-2. Baca checkpoint aktif: [WIP Management](CHECKPOINT_2026-12-12_WIP_MANAGEMENT_DESIGN.md), termasuk koreksi owner terakhir tentang master WIP.
-3. Baca checkpoint terkait dependency yang akan disentuh, melalui indeks rujukan di bawah; periksa source aktual sebelum coding. Catatan historis bukan status terkini.
-4. Rekonsiliasi keputusan owner terbaru dengan status yang sudah terbukti. Jika ada konflik, tandai; jangan menghidupkan kembali proposal yang telah diganti. Jangan ulang tes PASS tanpa perubahan dependency atau alasan spesifik.
-5. Setelah milestone, catat bukti, commit, DB/host, batas QA, next action pada checkpoint rinci DAN ringkas perubahan status di file ini. Update pointer checkpoint aktif bila scope berpindah. Jangan hilangkan backlog.
+2. Buka repository private dan baca README, blueprint dan decision register terkait scope aktif (lihat §0A). Gunakan keputusan owner terbaru; dokumentasi bisnis lama bukan bukti implementasi.
+3. Baca checkpoint aktif: [WIP Management](CHECKPOINT_2026-12-12_WIP_MANAGEMENT_DESIGN.md), termasuk koreksi owner terakhir tentang master WIP.
+4. Baca checkpoint terkait dependency yang akan disentuh, melalui indeks rujukan di bawah; periksa source aktual sebelum coding. Catatan historis bukan status terkini.
+5. Rekonsiliasi keputusan owner terbaru dengan status yang sudah terbukti. Jika ada konflik, tandai; jangan menghidupkan kembali proposal yang telah diganti. Jangan ulang tes PASS tanpa perubahan dependency atau alasan spesifik.
+6. Setelah milestone, catat bukti, commit, DB/host, batas QA, next action pada checkpoint rinci DAN ringkas perubahan status di file ini. Update pointer checkpoint aktif bila scope berpindah. Jangan hilangkan backlog.
+
+## 0A. Arsitektur DUA repository — wajib dipahami
+| Repository (main) | Akses | Peran |
+|---|---|---|
+| [odoofromzero](https://github.com/yussyakmal-dotcom/odoofromzero) | Public | Source code, custom addon, script generik, konfigurasi/template yang disetujui untuk publikasi, panduan teknis dan checkpoint teknis yang aman. |
+| [ya-bakery-internal](https://github.com/yussyakmal-dotcom/ya-bakery-internal) | Private | Blueprint bisnis internal AS-IS/TO-BE, handover discovery, register keputusan dan dokumentasi internal; tempat untuk master data sensitif bila perlu disimpan di Git, bukan bukti seluruh master sudah diunggah. |
+
+Kedua repo dan status aksesnya diverifikasi melalui GitHub 2026-Dec-13. Repository private saat ini memiliki README dan folder docs. Baca README private, lalu dokumen AS-IS, TO-BE, handover, decision register dan dokumen scope terkait sesuai indeks private. Keputusan bisnis internal adalah referensi wajib; detailnya tetap private. Dokumen public tidak menggantikan decision register private. Jika akses private gagal, nyatakan keterbatasan dan jangan mengarang keputusan. Jangan campurkan repo YA dengan LV-DOC/LV-DATA Odoo20 La Visione.
+
+**Data boundary:** Feri melakukan git pull repository public pada server Odoo; jangan clone/pull repository private di server Odoo. Data master sensitif ditransfer secara terpisah dengan izin owner dan tidak di-hardcode ke script public. Jangan publikasikan isi dokumen internal, data transaksi pribadi, file master privat atau kredensial. Password/token/kredensial tidak disimpan pada kedua repo. Pengecualian publikasi konfigurasi tertentu hanya jika sudah secara eksplisit disetujui owner. File ini adalah indeks status teknis aman; rincian bisnis sensitif diperbarui pada repo private.
 
 ## 1. Tujuan dan prinsip proyek
 Sistem ERP YA end-to-end yang sesuai bisnis bakery multi-dapur dan multi-toko: purchasing, persediaan, WIP, produksi, sales, distribusi, toko/POS, konsinyasi, akuntansi, dan kontrol operasional. Native Odoo + custom yang hanya diperlukan untuk kebutuhan bisnis nyata. Fokus volume transaksi (ratusan SKU × banyak gudang/dapur), kurangi input berulang dan human error, bukan membangun semua modul dari nol.
@@ -131,7 +142,7 @@ Next: agree max-only vs min/max and exact stock/commitment/batch basis using exi
 | Financial closing | Period closing and financial statements end-to-end not proven; tax/company configuration/official logo decisions deferred in earlier handoff. |
 | Remaining QA Fase2 | 420 BoM review, package and complex role/ACL, source edge cases §6, concurrent/cross-slot claims, expired open commitments, all-zero net/batch, customer DO/print/signature and receipt exceptions; verify live gap before work. No repeat existing PASS. |
 | Final UAT & Go Live | Departmental acceptance, data migration, cutover/rollback, roles and reconciliation, production rollout still not certified. Existing parallel operational test described by owner (limited real transactions daily following same chain) does not prove all latest DEV changes on UAT. No fixed Go Live date. |
-Owner sets subsequent priorities. Do not interpret backlog as permission to implement all at once.
+Owner sets subsequent priorities. Do not interpret backlog as permission to implement all at once. Before revisiting outstanding scope, read the existing private decision register and relevant blueprint: outstanding implementation is not the same as undecided business policy.
 
 ## 9. Repository addon inventory (19 manifest directories on main)
 A source folder is not proof of installed version or QA in a particular DB.
@@ -163,7 +174,7 @@ DEV host odoo19c / user feri / repo ~/odoofromzero / DB erp-yussyakmal-mrp-test-
 UAT erp-19632 distinct server even with same DB name; no implicit authorization. Original test DB erp-yussyakmal-mrp-test, purchasing test erp-yussyakmal-integer-test, original main erp-yussyakmal: historical, not target for current DEV. Do not ask repeatedly what is already documented. Never treat pull as install. Use GitHub main scripts, short Feri commands, redirect long log to ~/name.txt 2>&1, tail -n 15/25; full log only when needed. Backup before explicit apply, exact baseline checks, narrow upgrade, rollback QA, no production data writes without authorization. Read [addon workflow](SKILL_ODOO19_ADDON_WORKFLOW.md). No public upload of private masters or credentials.
 
 ## 11. Mandatory session prompt (stable)
-"Lanjut ODOO FROM ZERO YA Bakery Odoo19 Community. WAJIB buka dan baca doc/MASTER_PROJECT_STATUS.md di yussyakmal-dotcom/odoofromzero main terlebih dahulu, kemudian checkpoint aktif dan rujukan dependency. Jangan kehilangan big picture. Pisahkan keputusan owner, desain, source, DEV/UAT/GUI evidence. Protect What Has Passed. Jangan ulang tes atau ubah master/modul yang sudah selesai tanpa alasan. Feri menjalankan script dari GitHub main. Ikuti scope aktif dan perbarui MASTER_PROJECT_STATUS setelah milestone."
+"Lanjutkan ODOO FROM ZERO — YA Bakery, Odoo 19 Community. WAJIB membaca doc/MASTER_PROJECT_STATUS.md di repository public yussyakmal-dotcom/odoofromzero main terlebih dahulu, lalu README dan referensi bisnis internal di repository private yussyakmal-dotcom/ya-bakery-internal main, khususnya AS-IS, TO-BE, handover dan decision register terkait scope aktif. Pahami keseluruhan proyek, modul yang sudah dibangun, keputusan bisnis, hasil testing, pekerjaan outstanding dan checkpoint aktif. Jika akses private tidak tersedia, laporkan keterbatasan; jangan menebak keputusan bisnis. Jangan salin data internal ke public, jangan clone repo private ke server Odoo. Jangan mengulang pekerjaan yang sudah selesai atau mengubah desain tanpa persetujuan. Protect What Has Passed. Perbarui MASTER_PROJECT_STATUS dan checkpoint aktif setiap milestone."
 
 ## 12. Maintenance
 This is a living index, not a replacement for technical checkpoints. Every change must preserve historical evidence and list actual commit/target/test markers in relevant checkpoint. Update this file at every handoff, record unresolved business decisions separately from defects/QA gaps, and change active pointer only when owner changes priority. If evidence is missing, state missing; never fabricate completion percentages or production readiness.
