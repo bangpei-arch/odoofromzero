@@ -21,19 +21,22 @@
       <form string="WIP Planning" duplicate="false">
         <header>
           <button name="action_load_data" type="object" string="Reload Data WIP"
-                  invisible="snapshot_at or not warehouse_id or not production_date" class="btn-primary"/>
+                  invisible="state != 'draft' or snapshot_at or not warehouse_id or not production_date" class="btn-primary"/>
           <button name="action_load_data" type="object" string="Reload Data WIP"
-                  invisible="not snapshot_at"
+                  invisible="state != 'draft' or not snapshot_at"
                   confirm="Reload template akan mengembalikan semua Jumlah Resep ke 0 dan mengosongkan Metode Material pada draft ini. Lanjut?"/>
-          <field name="state" widget="statusbar"/>
+          <button name="action_confirm" type="object" string="Confirm"
+                  class="btn-primary" invisible="state != 'draft' or not snapshot_at"
+                  confirm="Confirm akan mengunci dokumen secara permanen. Lanjut?"/>
+          <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
         </header>
         <sheet>
           <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
           <group>
             <group>
               <field name="planning_date" options="{'numeric': True}"/>
-              <field name="production_date" readonly="snapshot_at" options="{'numeric': True}"/>
-              <field name="warehouse_id" readonly="snapshot_at"
+              <field name="production_date" readonly="state != 'draft' or snapshot_at" options="{'numeric': True}"/>
+              <field name="warehouse_id" readonly="state != 'draft' or snapshot_at"
                      domain="[('company_id','=',company_id),('active','=',True)]"
                      options="{'no_create': True,'no_open': True}"/>
             </group>
@@ -42,9 +45,11 @@
               <field name="snapshot_at" readonly="1"/>
               <field name="line_count"/>
               <field name="selected_count"/>
+              <field name="confirmed_by_id" invisible="state != 'confirmed'"/>
+              <field name="confirmed_at" invisible="state != 'confirmed'"/>
             </group>
           </group>
-          <field name="line_ids" nolabel="1">
+          <field name="line_ids" nolabel="1" readonly="state != 'draft'">
             <list editable="bottom" create="false" delete="false"
                   decoration-warning="above_max">
               <field name="product_id" options="{'no_open': True}"/>
@@ -60,7 +65,7 @@
             </list>
           </field>
           <field name="review_note" readonly="1" invisible="not review_note"/>
-          <div class="text-muted">Isi Jumlah Resep hanya untuk SKU yang akan dibuat. Kosong / 0 = tidak diproduksi. Qty Buat otomatis. Stok adalah referensi. Qty Buat tidak boleh melebihi Max per SKU. Baris kuning: Qty Buat lama melebihi Max, koreksi atau reload. Pilih Metode Material untuk SKU yang akan dibuat. Draft belum menerbitkan MO atau permintaan material.</div>
+          <div class="text-muted">Isi Jumlah Resep hanya untuk SKU yang akan dibuat. Kosong / 0 = tidak diproduksi. Qty Buat otomatis. Stok adalah referensi. Qty Buat tidak boleh melebihi Max per SKU. Baris kuning: Qty Buat lama melebihi Max, koreksi atau reload. Pilih Metode Material untuk SKU yang akan dibuat. Confirm mengunci planning dan membekukan kebutuhan bruto BoM. Material Requirement adalah tahap berikutnya; belum menerbitkan MO atau transfer.</div>
         </sheet>
       </form>
     </field>

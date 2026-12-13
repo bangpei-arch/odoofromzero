@@ -5,10 +5,11 @@ import math
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.addons.ya_wip_management.models.maximum_stock import (
-    checked_max, maximum_from_recipes, MAX_INTEGER,
+    checked_max, maximum_from_recipes, MAX_INTEGER, whole_recipe, recipe_stock_quantity,
 )
 
 _LOAD_TOKEN = object()
+_CONFIRM_TOKEN = object()
 MATERIAL_METHODS = [("full", "Full Requirement"), ("shortage", "Shortage Requirement")]
 MO_OPEN = ("confirmed", "progress", "to_close")
 MOVE_OPEN = ("waiting", "confirmed", "partially_available", "assigned")
@@ -76,7 +77,10 @@ class WipPlanning(models.Model):
                                 default=fields.Date.context_today, readonly=True)
     production_date = fields.Date(string="Tanggal Produksi", required=True,
                                   default=fields.Date.context_today, index=True)
-    state = fields.Selection([("draft", "Draft")], default="draft", required=True, readonly=True)
+    state = fields.Selection([("draft", "Draft"), ("confirmed", "Confirmed")], default="draft", required=True, readonly=True, index=True)
+    confirmed_at = fields.Datetime(string="Waktu Confirm", readonly=True, copy=False)
+    confirmed_by_id = fields.Many2one("res.users", string="Confirmed By", readonly=True, copy=False, ondelete="restrict")
+    confirmed_materials = fields.Json(readonly=True, copy=False, help="Frozen gross BoM evidence for positive planning rows; not yet a stock request.")
     snapshot_at = fields.Datetime(string="Data Stok per", readonly=True)
     review_note = fields.Text(string="Catatan Review", readonly=True)
     line_ids = fields.One2many("ya.wip.planning.line", "planning_id", copy=False)
@@ -102,6 +106,27 @@ class WipPlanning(models.Model):
                 raise ValidationError(_("Dapur harus aktif dan sesuai perusahaan."))
             if plan.production_date < plan.planning_date:
                 raise ValidationError(_("Tanggal Produksi tidak boleh sebelum Tanggal Planning."))
+
+    def _lock_draft(self):
+        """Serialize all draft writes/line edits with confirmation.
+        A no-op SQL UPDATE is a parent write fence, so a stale concurrent
+        transaction cannot commit a line change behind confirmation.
+        No business stock table is written.
+        """
+        self._guard_actor()
+        self.check_access("write")
+        if any(p.company_id != self.env.company for p in self):
+            raise AccessError(_("Gunakan perusahaan aktif."))
+        if not self:
+            return
+        self.flush_recordset(["state"])
+        for pid in sorted(self.ids):
+            self.env.cr.execute(
+                "UPDATE ya_wip_planning SET write_date=write_date "
+                "WHERE id=%s AND state='draft' RETURNING id", [pid])
+            if not self.env.cr.fetchone():
+                raise UserError(_("WIP Planning sudah Confirmed dan terkunci."))
+        self.invalidate_recordset(["state"])
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -131,7 +156,10 @@ class WipPlanning(models.Model):
                         "snapshot_at": (False, None, ""),
                         "review_note": (False, None, ""),
                         "line_count": (False, None, 0),
-                        "selected_count": (False, None, 0)}
+                        "selected_count": (False, None, 0),
+                        "confirmed_at": (False, None, ""),
+                        "confirmed_by_id": (False, None),
+                        "confirmed_materials": (False, None, [])}
             for key, accepted in defaults.items():
                 if key in vals and vals[key] in accepted:
                     vals.pop(key)
@@ -143,14 +171,16 @@ class WipPlanning(models.Model):
             clean.append(dict(vals, company_id=self.env.company.id,
                 planning_date=fields.Date.context_today(self), state="draft",
                 snapshot_at=False, review_note=False, line_ids=[],
+                confirmed_at=False, confirmed_by_id=False, confirmed_materials=False,
                 name=self.env["ir.sequence"].next_by_code("ya.wip.planning") or "/"))
         return super().create(clean)
 
     def write(self, vals):
-        self._guard_actor()
-        self.check_access("write")
-        if any(p.company_id != self.env.company for p in self):
-            raise AccessError(_("Gunakan perusahaan aktif."))
+        self._lock_draft()
+        if self.env.context.get("_ya_wip_confirm") is _CONFIRM_TOKEN:
+            if set(vals) != {"state", "confirmed_at", "confirmed_by_id", "confirmed_materials"} or vals["state"] != "confirmed":
+                raise ValidationError(_("Transisi Confirm tidak valid."))
+            return super().write(vals)
         if self.env.context.get("_ya_wip_draft_load") is _LOAD_TOKEN:
             if set(vals) - {"snapshot_at", "review_note"}:
                 raise ValidationError(_("Kolom snapshot tidak valid."))
@@ -175,10 +205,7 @@ class WipPlanning(models.Model):
         No source operational method called, only ORM read + draft rows.
         """
         self.ensure_one()
-        self._guard_actor()
-        self.check_access("write")
-        if self.company_id != self.env.company:
-            raise AccessError(_("Gunakan perusahaan aktif."))
+        self._lock_draft()
         C = self.env["ya.wip.maximum.stock"]
         configs = C.search([("company_id", "=", self.company_id.id),
             ("warehouse_id", "=", self.warehouse_id.id), ("maximum_stock", ">", 0)])
@@ -256,10 +283,72 @@ class WipPlanning(models.Model):
         return {"type": "ir.actions.act_window", "res_model": self._name,
                 "res_id": self.id, "view_mode": "form", "target": "current"}
 
+    def action_confirm(self):
+        self.ensure_one()
+        self._lock_draft()
+        self._check_header()
+        if not self.snapshot_at:
+            raise UserError(_("Reload Data WIP terlebih dahulu."))
+        selected = self.line_ids.filtered(lambda l: l.recipe_count > 0)
+        if not selected:
+            raise ValidationError(_("Isi Jumlah Resep pada minimal satu SKU."))
+        missing = selected.filtered(lambda l: not l.material_method)
+        if missing:
+            raise ValidationError(_("Pilih Metode Material untuk: %s") %
+                                  ", ".join(missing.product_id.mapped("display_name")))
+        C = self.env["ya.wip.maximum.stock"]
+        configs = C.search([("company_id", "=", self.company_id.id),
+            ("warehouse_id", "=", self.warehouse_id.id)])
+        by_product = {c.product_id.id: c for c in configs}
+        pairs, _stats = C._master_pairs(self.company_id)
+        evidence = []
+        for line in selected:
+            label = line.product_id.display_name
+            validate_planning_count(line.recipe_count, line.recipe_qty, line.maximum_stock, label)
+            checked_material_method(line.material_method)
+            cfg = by_product.get(line.product_id.id)
+            bom = pairs.get((self.warehouse_id.id, line.product_id.id))
+            if (not cfg or cfg.status != "ready" or not bom
+                    or cfg.maximum_stock != line.maximum_stock
+                    or cfg.uom_id != line.uom_id
+                    or whole_recipe(recipe_stock_quantity(bom, line.product_id)) != line.recipe_qty):
+                raise ValidationError(_("%s: Max/BoM/UoM berubah. Reload Data WIP dan isi kembali sebelum Confirm.") % label)
+            # Native BoM explode accepts recipe multiples, handles phantom
+            # kits and variant applicability; no MO/procurement is created.
+            _boms, components = bom.explode(line.product_id, line.recipe_count,
+                                           picking_type=bom.picking_type_id)
+            totals = defaultdict(float)
+            for component, data in components:
+                material = component.product_id
+                if (not material.uom_id or not component.product_uom_id
+                        or not component.product_uom_id._has_common_reference(material.uom_id)):
+                    raise ValidationError(_("%s: UoM material tidak kompatibel.") % material.display_name)
+                qty = component.product_uom_id._compute_quantity(
+                    data["qty"], material.uom_id, round=False)
+                if not math.isfinite(qty) or qty < 0:
+                    raise ValidationError(_("%s: kuantitas material tidak valid.") % material.display_name)
+                if qty:
+                    totals[(material.id, material.uom_id.id)] += qty
+            if not totals:
+                raise ValidationError(_("%s: tidak ada kebutuhan material positif dari BoM.") % label)
+            if any(not math.isfinite(qty) for qty in totals.values()):
+                raise ValidationError(_("Total material tidak valid."))
+            evidence.append({
+                "planning_line_id": line.id, "product_id": line.product_id.id,
+                "uom_id": line.uom_id.id, "recipe_qty": line.recipe_qty,
+                "recipe_count": line.recipe_count, "qty_make": line.qty_make,
+                "maximum_stock": line.maximum_stock, "material_method": line.material_method,
+                "bom_id": bom.id,
+                "materials": [{"product_id": pid, "uom_id": uid, "gross_qty": qty}
+                              for (pid, uid), qty in sorted(totals.items())],
+            })
+        self.with_context(_ya_wip_confirm=_CONFIRM_TOKEN).write({
+            "state": "confirmed", "confirmed_at": fields.Datetime.now(),
+            "confirmed_by_id": self.env.uid, "confirmed_materials": evidence})
+        return True
+
     def unlink(self):
-        self._guard_actor()
-        if any(p.company_id != self.env.company for p in self):
-            raise AccessError(_("Gunakan perusahaan aktif."))
+        self._lock_draft()
         return super().unlink()
 
 
@@ -304,6 +393,8 @@ class WipPlanningLine(models.Model):
     def create(self, vals_list):
         if self.env.context.get("_ya_wip_draft_load") is not _LOAD_TOKEN:
             raise AccessError(_("Gunakan Muat Data WIP."))
+        plans = self.env["ya.wip.planning"].browse([v["planning_id"] for v in vals_list])
+        plans._lock_draft()
         for vals in vals_list:
             validate_planning_count(vals["recipe_count"], vals["recipe_qty"],
                                     vals["maximum_stock"], "WIP")
@@ -312,6 +403,7 @@ class WipPlanningLine(models.Model):
 
     def write(self, vals):
         self.check_access("write")
+        self.planning_id._lock_draft()
         if not self.env.user.has_group("mrp.group_mrp_user"):
             raise AccessError(_("Akses Manufacturing diperlukan."))
         if set(vals) - {"recipe_count", "material_method"}:
@@ -333,6 +425,7 @@ class WipPlanningLine(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_load(self):
+        self.planning_id._lock_draft()
         if self.env.context.get("_ya_wip_draft_load") is not _LOAD_TOKEN:
             raise UserError(_("Gunakan Muat Ulang atau hapus dokumen Draft."))
 
