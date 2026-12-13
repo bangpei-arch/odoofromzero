@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="view_wip_maximum_stock_list" model="ir.ui.view">
+    <field name="name">ya.wip.maximum.stock.list</field>
+    <field name="model">ya.wip.maximum.stock</field>
+    <field name="arch" type="xml">
+      <list string="Maximum Stock Configuration" editable="bottom" create="false" delete="false">
+        <header>
+          <button name="action_load_master" type="object" string="Muat Master WIP"
+                  display="always" class="btn-primary" groups="mrp.group_mrp_manager"/>
+        </header>
+        <field name="warehouse_id" options="{'no_open': True}"/>
+        <field name="product_id" options="{'no_open': True}"/>
+        <field name="uom_id" options="{'no_open': True}"/>
+        <field name="maximum_stock" readonly="status == 'review'"/>
+        <field name="status" widget="badge" decoration-success="status == 'ready'"
+               decoration-warning="status == 'review'" decoration-muted="status == 'unset'"/>
+        <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_wip_maximum_stock_form" model="ir.ui.view">
+    <field name="name">ya.wip.maximum.stock.form</field>
+    <field name="model">ya.wip.maximum.stock</field>
+    <field name="arch" type="xml">
+      <form string="Maximum Stock Configuration" create="false" delete="false">
+        <sheet>
+          <group>
+            <field name="warehouse_id"/>
+            <field name="product_id"/>
+            <field name="uom_id"/>
+            <field name="maximum_stock" readonly="status == 'review'"/>
+            <field name="status"/>
+            <field name="company_id" groups="base.group_multi_company"/>
+          </group>
+          <div class="text-muted">0 = Belum Dikonfigurasi. Gunakan satuan stok produk.</div>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="view_wip_maximum_stock_search" model="ir.ui.view">
+    <field name="name">ya.wip.maximum.stock.search</field>
+    <field name="model">ya.wip.maximum.stock</field>
+    <field name="arch" type="xml">
+      <search string="Maximum Stock Configuration">
+        <field name="product_id"/>
+        <field name="warehouse_id"/>
+        <filter name="unset" string="Max belum diisi" domain="[('maximum_stock','=',0)]"/>
+        <filter name="positive" string="Max positif" domain="[('maximum_stock','&gt;',0)]"/>
+        <separator/>
+        <filter name="group_kitchen" string="Dapur" context="{'group_by':'warehouse_id'}"/>
+      </search>
+    </field>
+  </record>
+  <record id="action_wip_maximum_stock" model="ir.actions.act_window">
+    <field name="name">Maximum Stock Configuration</field>
+    <field name="res_model">ya.wip.maximum.stock</field>
+    <field name="view_mode">list,form</field>
+    <field name="view_id" ref="view_wip_maximum_stock_list"/>
+    <field name="search_view_id" ref="view_wip_maximum_stock_search"/>
+    <field name="help" type="html">
+      <p>Gunakan Muat Master WIP untuk menampilkan SKU dan dapur dari BoM yang sudah tersedia.</p>
+      <p>Isi Maximum Stock dalam satuan stok produk. Nilai 0 berarti belum dikonfigurasi.</p>
+    </field>
+  </record>
+  <menuitem id="menu_wip_management" name="WIP MANAGEMENT" parent="mrp.menu_mrp_root"
+            sequence="65" groups="mrp.group_mrp_user"/>
+  <menuitem id="menu_wip_maximum_stock" name="Maximum Stock Configuration" parent="menu_wip_management"
+            action="action_wip_maximum_stock" sequence="10" groups="mrp.group_mrp_user"/>
+</odoo>
