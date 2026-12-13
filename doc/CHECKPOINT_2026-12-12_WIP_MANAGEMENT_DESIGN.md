@@ -85,3 +85,26 @@ Owner said continue after proposed form. Source commit d19820e01ffa2ff74a25bbb19
 - DEV installer script/install_wip_maximum_stock_dev.sh --apply checks host DB dependencies and pending module ops, validates static source, stops DEV service for backup and isolated install, tests actual master and edits as native manager in rollback, compares existing module versions, restarts DEV. QA tests duplicate rejection, invalid max/identity, Premix exclusion, repeat load preservation, read-only actor if available, business count/quantity snapshot. No committed config test rows, no operational writes. If STOP inspect output, do not rerun blindly.
 - Feri: cd ~/odoofromzero && git pull --ff-only && bash script/install_wip_maximum_stock_dev.sh --apply > ~/wip_maximum_stock_install.txt 2>&1 ; tail -n 25 ~/wip_maximum_stock_install.txt
 - Expected DEV_WIP_MAXIMUM_STOCK_CONFIG_PASS, WIP_CONFIGURATION_ROLLBACK_PASS, ODOO19_SERVICE_ACTIVE: YES, GUI_AND_ACTUAL_CONFIG: PENDING. No runtime/GUI evidence yet. After PASS owner can open menu and click Muat Master WIP, confirm eligible rows and edit actual max values. No automatic config seeding or WIP Planning implementation. Do not touch UAT/production.
+
+
+## 12. 2026-Dec-13 — Maximum Stock Configuration DEV install + rollback QA PASS
+Feri actual terminal output on odoo19c, erp-yussyakmal-mrp-test-RO_SO, source d19820e01ffa2ff74a25bbb19ec2042ddf3d366e:
+```
+WIP_CONFIG_STATIC_PREFLIGHT_PASS
+BACKUP: /home/feri/backup-wip-maximum-stock.1NsY2W5V
+DB_BACKUP_LISTABLE_PASS
+DEV_WIP_CONFIG_INSTALL_PASS
+WIP_MASTER_SCOPE: {'products': 118, 'covered': 69, 'review': 49, 'ambiguous_pairs': 0} ELIGIBLE_PAIRS: 69
+WIP_EXISTING_MASTER_LOAD_PASS: 69
+PREMIX_SCOPE_REJECTION_PASS
+MAX_EDIT_VALIDATION_AND_IDEMPOTENT_LOAD_PASS
+WIP_OPERATOR_READ_ONLY_QA: NO EXISTING ACTOR; ACL STATIC ONLY
+WIP_CONFIGURATION_ORM_QA_PASS
+WIP_CONFIGURATION_ROLLBACK_PASS
+NO_PERSISTENT_MAX_VALUES_NO_STOCK_MOVES
+DEV_WIP_MAXIMUM_STOCK_CONFIG_PASS
+ODOO19_SERVICE_ACTIVE: YES
+NO_EXISTING_ADDON_UPGRADE_NO_BUSINESS_TRANSACTION_WRITES
+GUI_AND_ACTUAL_CONFIG: PENDING
+```
+Installed addon ya_wip_management 19.0.1.0.0. Do not rerun installer or passed ORM tests. 69 eligible SKU/warehouse pairs are proven for this test actor/company; 49 active WIP SKU without eligible pair require targeted reason review, not a conclusion that they all lack BoM. No category/routing changes authorized. Ordinary operator runtime ACL not exercised because no eligible actor; static only. GUI not confirmed; test config records rolled back, so actual maximums not seeded. Next owner uses Manufacturing > WIP MANAGEMENT > Maximum Stock Configuration > Muat Master WIP, verifies display and saves actual maximums as desired. No need to invent max values. Planning formula, outstanding WIP MO and batching still open; no planning/MO implementation until design. DEV only; UAT/production untouched.
