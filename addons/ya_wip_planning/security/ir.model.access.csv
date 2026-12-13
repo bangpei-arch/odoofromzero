@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_wip_planning_user,WIP Planning draft,model_ya_wip_planning,mrp.group_mrp_user,1,1,1,1
+access_wip_planning_line_user,WIP Planning draft SKU,model_ya_wip_planning_line,mrp.group_mrp_user,1,1,1,1

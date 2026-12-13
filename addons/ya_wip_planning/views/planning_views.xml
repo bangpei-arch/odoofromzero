@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="view_wip_planning_list" model="ir.ui.view">
+    <field name="name">ya.wip.planning.list</field>
+    <field name="model">ya.wip.planning</field>
+    <field name="arch" type="xml">
+      <list string="WIP Planning">
+        <field name="name"/>
+        <field name="planning_date" options="{'numeric': True}"/>
+        <field name="production_date" options="{'numeric': True}"/>
+        <field name="warehouse_id"/>
+        <field name="line_count"/>
+        <field name="state"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_wip_planning_form" model="ir.ui.view">
+    <field name="name">ya.wip.planning.form</field>
+    <field name="model">ya.wip.planning</field>
+    <field name="arch" type="xml">
+      <form string="WIP Planning" duplicate="false">
+        <header>
+          <button name="action_load_data" type="object" string="Muat Data WIP"
+                  invisible="snapshot_at" class="btn-primary"/>
+          <button name="action_load_data" type="object" string="Muat Ulang"
+                  invisible="not snapshot_at"
+                  confirm="Muat ulang stok dan usulan; perubahan Jumlah Resep pada draft ini akan diganti. Lanjut?"/>
+          <field name="state" widget="statusbar"/>
+        </header>
+        <sheet>
+          <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+          <group>
+            <group>
+              <field name="planning_date" options="{'numeric': True}"/>
+              <field name="production_date" readonly="snapshot_at" options="{'numeric': True}"/>
+              <field name="warehouse_id" readonly="snapshot_at"
+                     domain="[('company_id','=',company_id),('active','=',True)]"
+                     options="{'no_create': True,'no_open': True}"/>
+            </group>
+            <group>
+              <field name="company_id" invisible="1"/>
+              <field name="snapshot_at" readonly="1"/>
+              <field name="line_count"/>
+            </group>
+          </group>
+          <field name="line_ids" nolabel="1">
+            <list editable="bottom" create="false" delete="false"
+                  decoration-warning="above_max">
+              <field name="product_id" options="{'no_open': True}"/>
+              <field name="uom_id" options="{'no_open': True}"/>
+              <field name="physical_stock"/>
+              <field name="maximum_stock"/>
+              <field name="open_mo_qty"/>
+              <field name="recipe_qty"/>
+              <field name="suggested_count" optional="hide"/>
+              <field name="recipe_count"/>
+              <field name="qty_make" readonly="1"/>
+              <field name="above_max" column_invisible="True"/>
+            </list>
+          </field>
+          <field name="review_note" readonly="1" invisible="not review_note"/>
+          <div class="text-muted">Draft saja. Usulan dibulatkan ke bawah, memperhitungkan MO WIP terbuka. Baris kuning: proyeksi di atas Max. Tidak ada penerbitan MO atau perubahan stok.</div>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="view_wip_planning_search" model="ir.ui.view">
+    <field name="name">ya.wip.planning.search</field>
+    <field name="model">ya.wip.planning</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name"/>
+        <field name="warehouse_id"/>
+        <field name="production_date" options="{'numeric': True}"/>
+        <filter name="group_dapur" string="Dapur" context="{'group_by':'warehouse_id'}"/>
+        <filter name="group_date" string="Tanggal Produksi" context="{'group_by':'production_date:day'}"/>
+      </search>
+    </field>
+  </record>
+  <record id="action_wip_planning" model="ir.actions.act_window">
+    <field name="name">WIP Planning</field>
+    <field name="res_model">ya.wip.planning</field>
+    <field name="view_mode">list,form</field>
+    <field name="search_view_id" ref="view_wip_planning_search"/>
+  </record>
+  <menuitem id="menu_wip_planning" name="WIP Planning"
+            parent="ya_wip_management.menu_wip_management" action="action_wip_planning"
+            sequence="20" groups="mrp.group_mrp_user"/>
+</odoo>
