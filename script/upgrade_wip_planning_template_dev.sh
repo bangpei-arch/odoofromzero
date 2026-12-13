@@ -29,7 +29,8 @@ case "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE n
   installed:19.0.1.0.0) BASELINE=3834936888c73f091e0d27255150290bb19741df ;;
   installed:19.0.1.0.1) BASELINE=5e36407ed2f2b421c2d320965692326c4acc9fc1 ;;
   installed:19.0.1.0.2) BASELINE=2ad0e5c35eb3bb313e0dfb3af6aa3fbd68647b9c ;;
-  *) fail "Expected installed WIP Planning V1, V1.1 or V1.2 baseline" ;;
+  installed:19.0.1.0.3) BASELINE=5b483082fed75663cfe65ffa6cce513416eed5af ;;
+  *) fail "Expected installed WIP Planning V1.0 to V1.3 baseline" ;;
 esac
 CONFIGURED="$(sudo "$PY" - "$CONF" <<'PY'
 import configparser,sys
@@ -91,7 +92,7 @@ sql "SELECT name || ':' || coalesce(latest_version,'') FROM ir_module_module WHE
 echo "DB_BACKUP_LISTABLE_PASS"
 sql "SELECT id,company_id,warehouse_id,product_id,uom_id,maximum_stock FROM ya_wip_maximum_stock ORDER BY id" > "$BACKUP/config-before.txt"
 for table in ya_wip_planning ya_wip_planning_line; do
-    sql "SELECT to_jsonb(t)::text FROM $table t ORDER BY id" > "$BACKUP/$table-before.txt"
+    sql "SELECT (to_jsonb(t) - 'material_method')::text FROM $table t ORDER BY id" > "$BACKUP/$table-before.txt"
 done
 PHASE=install
 for file in __manifest__.py models/planning.py views/planning_views.xml; do
@@ -100,15 +101,16 @@ for file in __manifest__.py models/planning.py views/planning_views.xml; do
     sudo install -m 0644 -o odoo19 -g odoo19 "$STAGE/addons/$ADDON/$file" "$ACTIVE/$ADDON/$file"
 done
 sudo -u odoo19 "$PY" "$BIN" -c "$CONF" -d "$DB" -u "$ADDON" --stop-after-init --no-http --max-cron-threads=0
-[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.3" ]] || fail "Upgrade not confirmed"
+[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.4" ]] || fail "Upgrade not confirmed"
 sql "SELECT name || ':' || coalesce(latest_version,'') FROM ir_module_module WHERE state='installed' AND name<>'$ADDON' ORDER BY name" > "$BACKUP/installed-after.txt"
 cmp "$BACKUP/installed-before.txt" "$BACKUP/installed-after.txt" || fail "Existing installed module list/version changed"
 sql "SELECT id,company_id,warehouse_id,product_id,uom_id,maximum_stock FROM ya_wip_maximum_stock ORDER BY id" > "$BACKUP/config-after.txt"
 cmp "$BACKUP/config-before.txt" "$BACKUP/config-after.txt" || fail "Existing WIP config changed"
 for table in ya_wip_planning ya_wip_planning_line; do
-    sql "SELECT to_jsonb(t)::text FROM $table t ORDER BY id" > "$BACKUP/$table-after.txt"
+    sql "SELECT (to_jsonb(t) - 'material_method')::text FROM $table t ORDER BY id" > "$BACKUP/$table-after.txt"
     cmp "$BACKUP/$table-before.txt" "$BACKUP/$table-after.txt" || fail "Existing planning changed"
 done
+[[ "$(sql "SELECT count(*) FROM ya_wip_planning_line WHERE material_method IS NOT NULL")" == 0 ]] || fail "Existing drafts unexpectedly assigned material method"
 echo "DEV_WIP_TEMPLATE_UPGRADE_PASS"
 PHASE=qa
 sudo -u odoo19 env YA_WIP_TEMPLATE_ROLLBACK=YES "$PY" "$BIN" shell -c "$CONF" -d "$DB" --no-http < "$STAGE/script/test_wip_planning_template_rollback_ya.py"

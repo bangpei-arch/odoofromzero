@@ -9,6 +9,7 @@ from odoo.addons.ya_wip_management.models.maximum_stock import (
 )
 
 _LOAD_TOKEN = object()
+MATERIAL_METHODS = [("full", "Full Requirement"), ("shortage", "Shortage Requirement")]
 MO_OPEN = ("confirmed", "progress", "to_close")
 MOVE_OPEN = ("waiting", "confirmed", "partially_available", "assigned")
 
@@ -20,6 +21,14 @@ def signed_whole(value):
     if abs(value - nearest) > 1e-7:
         raise ValidationError(_("Kuantitas pecahan; review stok/UoM sebelum planning."))
     return nearest
+
+
+def checked_material_method(value):
+    if value is None or value is False or value == "":
+        return False
+    if value not in ("full", "shortage"):
+        raise ValidationError(_("Pilih Full Requirement atau Shortage Requirement."))
+    return value
 
 
 def draft_recipe_count(value):
@@ -153,8 +162,8 @@ class WipPlanning(models.Model):
         for command in vals.get("line_ids", []):
             if (len(command) != 3 or command[0] != 1
                     or not isinstance(command[2], dict)
-                    or set(command[2]) - {"recipe_count"}):
-                raise ValidationError(_("Hanya Jumlah Resep yang dapat diedit."))
+                    or set(command[2]) - {"recipe_count", "material_method"}):
+                raise ValidationError(_("Hanya Jumlah Resep dan Metode Material yang dapat diedit."))
             if command[1] not in self.line_ids.ids:
                 raise ValidationError(_("Baris bukan milik planning."))
         return super().write(vals)
@@ -236,7 +245,7 @@ class WipPlanning(models.Model):
             vals.append(dict(planning_id=self.id, product_id=product.id,
                 uom_id=cfg.uom_id.id, physical_stock=onhand, maximum_stock=cfg.maximum_stock,
                 recipe_qty=cfg.recipe_qty, open_mo_qty=pending,
-                suggested_count=0, recipe_count=0))
+                suggested_count=0, recipe_count=0, material_method=False))
         if not vals:
             raise UserError(_("Tidak ada baris siap planning.\n%s") % "\n".join(notes[:30]))
         # All new rows prepared before destructive replacement, same transaction.
@@ -274,6 +283,8 @@ class WipPlanningLine(models.Model):
     open_mo_qty = fields.Integer(string="MO Open", readonly=True)
     suggested_count = fields.Integer(string="Usulan Resep", readonly=True)
     recipe_count = fields.Integer(string="Jumlah Resep", required=True, default=0)
+    material_method = fields.Selection(MATERIAL_METHODS, string="Metode Material",
+                                       help="Full: seluruh kebutuhan material dari CDC/Stock. Shortage: gunakan stok dapur yang tersedia, minta hanya kekurangan. Draft boleh belum memilih; sebelum penerbitan harus dipilih.")
     qty_make = fields.Integer(string="Qty Buat", compute="_compute_qty_make")
     above_max = fields.Boolean(string="Di atas Max", compute="_compute_qty_make")
     _unique_product = models.Constraint("UNIQUE(planning_id,product_id)",
@@ -296,23 +307,29 @@ class WipPlanningLine(models.Model):
         for vals in vals_list:
             validate_planning_count(vals["recipe_count"], vals["recipe_qty"],
                                     vals["maximum_stock"], "WIP")
+            vals["material_method"] = checked_material_method(vals.get("material_method"))
         return super().create(vals_list)
 
     def write(self, vals):
         self.check_access("write")
         if not self.env.user.has_group("mrp.group_mrp_user"):
             raise AccessError(_("Akses Manufacturing diperlukan."))
-        if set(vals) - {"recipe_count"}:
-            raise ValidationError(_("Hanya Jumlah Resep dapat diubah."))
+        if set(vals) - {"recipe_count", "material_method"}:
+            raise ValidationError(_("Hanya Jumlah Resep dan Metode Material dapat diubah."))
         if not vals:
             return True
-        count = draft_recipe_count(vals["recipe_count"])
+        clean = dict(vals)
+        if "recipe_count" in clean:
+            clean["recipe_count"] = draft_recipe_count(clean["recipe_count"])
+        if "material_method" in clean:
+            clean["material_method"] = checked_material_method(clean["material_method"])
         for line in self:
             if line.company_id != self.env.company:
                 raise AccessError(_("Gunakan perusahaan aktif."))
-            validate_planning_count(count, line.recipe_qty, line.maximum_stock,
-                                    line.product_id.display_name)
-        return super().write({"recipe_count": count})
+            if "recipe_count" in clean:
+                validate_planning_count(clean["recipe_count"], line.recipe_qty, line.maximum_stock,
+                                        line.product_id.display_name)
+        return super().write(clean)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_load(self):

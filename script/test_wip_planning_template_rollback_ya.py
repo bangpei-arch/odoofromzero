@@ -3,7 +3,7 @@ import os
 import socket
 from odoo import fields
 from odoo.exceptions import ValidationError
-from odoo.addons.ya_wip_planning.models.planning import draft_recipe_count, validate_planning_count
+from odoo.addons.ya_wip_planning.models.planning import draft_recipe_count, validate_planning_count, checked_material_method
 assert socket.gethostname().split(".")[0]=="odoo19c"
 assert env.cr.dbname=="erp-yussyakmal-mrp-test-RO_SO"
 assert os.environ.get("YA_WIP_TEMPLATE_ROLLBACK")=="YES"
@@ -62,6 +62,7 @@ try:
         c=configs.filtered(lambda r:r.product_id==line.product_id)
         assert len(c)==1 and line.uom_id==c.uom_id and line.maximum_stock==c.maximum_stock
         assert line.recipe_qty==c.recipe_qty and line.recipe_count==0 and line.qty_make==0
+    assert not any(plan.line_ids.mapped("material_method"))
     print("WIP_TEMPLATE_ZERO_DEFAULT_PASS:",len(plan.line_ids))
     line=plan.line_ids[0]
     plan.web_save({"line_ids":[[1,line.id,{"recipe_count":1}]]},{"id":{},"line_ids":{}})
@@ -80,14 +81,33 @@ try:
     reject(lambda:line.write({"recipe_count":limit+1}))
     assert line.recipe_count==limit
     print("WIP_TEMPLATE_MAX_CAP_PASS")
+    plan.web_save({"line_ids":[[1,line.id,{"recipe_count":1,"material_method":"full"}]]},{"id":{},"line_ids":{}})
+    assert line.material_method=="full" and line.recipe_count==1
+    line.write({"material_method":"shortage"})
+    assert line.material_method=="shortage" and line.recipe_count==1
+    reject(lambda:line.write({"material_method":"unknown"}))
+    others=plan.line_ids-line
+    if others:
+        other=others[0]
+        plan.web_save({"line_ids":[[1,line.id,{"material_method":"full"}],
+                                   [1,other.id,{"recipe_count":1,"material_method":"shortage"}]]},{"id":{}})
+        assert line.material_method=="full" and other.material_method=="shortage"
+        assert line.recipe_count==1 and other.recipe_count==1
+        print("WIP_TEMPLATE_MIXED_METHOD_SAME_DOCUMENT_PASS")
+    else:
+        print("WIP_TEMPLATE_MIXED_METHOD_SAME_DOCUMENT: NOT EXERCISED (ONE ELIGIBLE ROW)")
+    line.write({"material_method":False})
+    assert not line.material_method and line.recipe_count==1
+    print("WIP_TEMPLATE_PER_SKU_MATERIAL_METHOD_PASS")
     line.write({"recipe_count":1})
     plan.action_load_data()
     assert plan.line_ids and not any(plan.line_ids.mapped("qty_make"))
-    assert plan.selected_count==0
+    assert plan.selected_count==0 and not any(plan.line_ids.mapped("material_method"))
     print("WIP_TEMPLATE_RELOAD_ZERO_PASS")
     arch=env.ref("ya_wip_planning.view_wip_planning_form").arch_db
     assert "Reload Data WIP" in arch and 'name="uom_id"' in arch
     assert 'name="suggested_count"' not in arch
+    assert 'name="material_method"' in arch
 finally:
     env.cr.rollback()
     env.invalidate_all()
