@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="view_material_preview_form" model="ir.ui.view">
+    <field name="name">ya.wip.material.preview.form</field>
+    <field name="model">ya.wip.material.preview</field>
+    <field name="arch" type="xml">
+      <form string="Material Requirement WIP" create="false" edit="false" delete="false">
+        <group>
+          <group>
+            <field name="planning_id" options="{'no_open': True}"/>
+            <field name="production_date" options="{'numeric': True}"/>
+          </group>
+          <group>
+            <field name="source_location_id" options="{'no_open': True}"/>
+            <field name="warehouse_id" options="{'no_open': True}"/>
+          </group>
+        </group>
+        <field name="line_ids" nolabel="1">
+          <list create="false" edit="false" delete="false">
+            <field name="product_id" options="{'no_open': True}"/>
+            <field name="uom_id" options="{'no_open': True}"/>
+            <field name="full_qty"/>
+            <field name="shortage_qty"/>
+            <field name="kitchen_stock_qty" optional="hide"/>
+            <field name="kitchen_qty"/>
+            <field name="cdc_qty"/>
+          </list>
+        </field>
+        <div class="text-muted">Pratinjau memakai stok fisik yang belum direservasi saat dibuka. Bahan belum dialokasikan.</div>
+        <footer>
+          <button string="Tutup" special="cancel" class="btn-secondary"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="view_wip_planning_material_preview_button" model="ir.ui.view">
+    <field name="name">ya.wip.planning.material.preview.button</field>
+    <field name="model">ya.wip.planning</field>
+    <field name="inherit_id" ref="ya_wip_planning.view_wip_planning_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//header/field[@name='state']" position="before">
+        <button name="action_preview_material_requirement" type="object" string="Material Requirement"
+                invisible="state != 'confirmed'" groups="mrp.group_mrp_user"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>
