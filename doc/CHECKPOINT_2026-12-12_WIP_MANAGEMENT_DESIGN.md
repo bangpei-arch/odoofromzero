@@ -251,3 +251,6 @@ Owner reports `ASN/MO/00140` created for the ASN WIP handoff after the CDC → A
 
 ## 40. 2026-Dec-13 — Owner reports ASN WIP MO Done
 Owner provided the Odoo row for `ASN/MO/00140`, status `Done`, product `[11076] WIP filling Jamur`, displayed quantity `18,000 Gram`, and Source Document `WIP/00001`. Record one reported native WIP MO completion for the material transfer case `WIP-01-CDC-ASN-2026-Dec-14`. The row's date was rendered as Today, so no additional manufacturing posting timestamp is asserted. This confirms the displayed MO completion and quantity by owner report. Actual stock moves, net ASN stock, valuation and installed source version have not been independently checked. No repeat transfer, MO creation or Produce All on this case.
+
+## 41. 2026-Dec-13 — Done WIP output stock move into ASN verified from owner-provided history
+Owner pasted Moves History filtered to Done for `[11076] WIP filling Jamur`. Row for `ASN/MO/00140` shows Dec 13, 8:45 PM as displayed and `Production → ASN/Stock`, `18,000 Gram`. This provides the stock posting evidence for the finished WIP output on this case. It does not establish current on-hand after other movements, component consumption quantities or valuation. The output move is complete and should not be posted again.
