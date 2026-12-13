@@ -79,12 +79,27 @@ class WipPlanning(models.Model):
         self._guard_actor()
         clean = []
         for vals in vals_list:
+            # Native web_save includes the initial empty one2many commands
+            # when creating a form, even if the list has create="false".
+            # Accept empty initialization only; never accept client-made lines.
+            vals = dict(vals)
+            commands = vals.pop("line_ids", [])
+            if commands not in (None, False, []) and not (
+                isinstance(commands, (list, tuple))
+                and all(isinstance(cmd, (list, tuple)) and len(cmd) == 3
+                        and ((cmd[0] == 6 and cmd[1] == 0 and cmd[2] == [])
+                             or (cmd[0] == 5 and cmd[1] == 0 and cmd[2] in (0, False)))
+                        for cmd in commands)
+            ):
+                raise ValidationError(_("Baris SKU hanya dibuat melalui Muat Data WIP."))
             if set(vals) - {"warehouse_id", "production_date", "company_id"}:
-                raise ValidationError(_("Isi Dapur dan Tanggal Produksi saja."))
+                raise ValidationError(_("Kolom dokumen baru tidak dapat diisi: %s") %
+                                      ", ".join(sorted(set(vals) - {"warehouse_id", "production_date", "company_id"})))
             if vals.get("company_id", self.env.company.id) != self.env.company.id:
                 raise AccessError(_("Gunakan perusahaan aktif."))
             clean.append(dict(vals, company_id=self.env.company.id,
-                planning_date=fields.Date.context_today(self),
+                planning_date=fields.Date.context_today(self), state="draft",
+                snapshot_at=False, review_note=False, line_ids=[],
                 name=self.env["ir.sequence"].next_by_code("ya.wip.planning") or "/"))
         return super().create(clean)
 

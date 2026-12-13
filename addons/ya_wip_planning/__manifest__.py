@@ -1,6 +1,6 @@
 {
     'name': 'YA WIP Planning Draft',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Independent WIP draft planning with native stock snapshot',
     'depends': ['ya_wip_management'],
