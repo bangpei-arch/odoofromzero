@@ -46,6 +46,20 @@
       <xpath expr="//header/field[@name='state']" position="before">
         <button name="action_preview_material_requirement" type="object" string="Material Requirement"
                 class="btn-primary" invisible="state != 'confirmed'" groups="mrp.group_mrp_user"/>
+        <button name="action_open_wip_manufacturing" type="object" string="Buka / Buat MO WIP"
+                invisible="state != 'confirmed'" groups="mrp.group_mrp_user"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="view_wip_manufacturing_reference" model="ir.ui.view">
+    <field name="name">mrp.production.form.wip.planning.reference</field>
+    <field name="model">mrp.production</field>
+    <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+    <field name="arch" type="xml">
+      <xpath expr="//page[@name='miscellaneous']//field[@name='origin']" position="after">
+        <field name="ya_wip_planning_id" invisible="not ya_wip_planning_id"/>
+        <field name="ya_wip_production_date" string="Tanggal Produksi Planning"
+               invisible="not ya_wip_planning_id" options="{'numeric': True}"/>
       </xpath>
     </field>
   </record>

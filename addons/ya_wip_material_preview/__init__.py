@@ -1,2 +1,3 @@
 from . import material_preview
 from . import stock_picking
+from . import mrp_production
