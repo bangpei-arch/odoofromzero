@@ -73,6 +73,7 @@ try:
     draft=M.new({"company_id":company.id,"warehouse_id":row.warehouse_id.id,
                  "product_id":row.product_id.id,"uom_id":row.uom_id.id,
                  "maximum_stock":0}, origin=row)
+    assert draft.recipe_qty==batch and draft.status=='unset'
     draft.recipe_count=1
     draft._onchange_recipe_count()
     assert draft.maximum_stock==batch
