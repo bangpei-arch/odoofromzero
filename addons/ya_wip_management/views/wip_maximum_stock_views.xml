@@ -12,9 +12,10 @@
         <field name="warehouse_id" options="{'no_open': True}"/>
         <field name="product_id" options="{'no_open': True}"/>
         <field name="uom_id" options="{'no_open': True}"/>
+        <field name="recipe_qty" readonly="1"/>
         <field name="maximum_stock" readonly="status == 'review'"/>
         <field name="status" widget="badge" decoration-success="status == 'ready'"
-               decoration-warning="status == 'review'" decoration-muted="status == 'unset'"/>
+               decoration-warning="status in ('review', 'invalid_max')" decoration-muted="status == 'unset'"/>
         <field name="company_id" groups="base.group_multi_company" optional="hide"/>
       </list>
     </field>
@@ -29,11 +30,12 @@
             <field name="warehouse_id"/>
             <field name="product_id"/>
             <field name="uom_id"/>
-            <field name="maximum_stock" readonly="status == 'review'"/>
+            <field name="recipe_qty" readonly="1"/>
+        <field name="maximum_stock" readonly="status == 'review'"/>
             <field name="status"/>
             <field name="company_id" groups="base.group_multi_company"/>
           </group>
-          <div class="text-muted">0 = Belum Dikonfigurasi. Gunakan satuan stok produk.</div>
+          <div class="text-muted">0 = Belum Dikonfigurasi. Maximum Stock wajib kelipatan Qty 1 Resep dalam satuan stok produk.</div>
         </sheet>
       </form>
     </field>
@@ -60,7 +62,7 @@
     <field name="search_view_id" ref="view_wip_maximum_stock_search"/>
     <field name="help" type="html">
       <p>Gunakan Muat Master WIP untuk menampilkan SKU dan dapur dari BoM yang sudah tersedia.</p>
-      <p>Isi Maximum Stock dalam satuan stok produk. Nilai 0 berarti belum dikonfigurasi.</p>
+      <p>Isi Maximum Stock sesuai kelipatan Qty 1 Resep dalam satuan stok produk. Nilai 0 berarti belum dikonfigurasi.</p>
     </field>
   </record>
   <menuitem id="menu_wip_management" name="WIP MANAGEMENT" parent="mrp.menu_mrp_root"
