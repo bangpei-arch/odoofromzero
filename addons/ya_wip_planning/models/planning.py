@@ -22,6 +22,13 @@ def signed_whole(value):
     return nearest
 
 
+def draft_recipe_count(value):
+    # Native blank input is an unselected SKU, never an inferred production.
+    if value is None or value is False or value == "":
+        return 0
+    return checked_max(value)
+
+
 def propose_recipes(maximum, physical, outstanding, recipe):
     maximum = checked_max(maximum)
     outstanding = checked_max(outstanding)
@@ -53,12 +60,14 @@ class WipPlanning(models.Model):
     snapshot_at = fields.Datetime(string="Data Stok per", readonly=True)
     review_note = fields.Text(string="Catatan Review", readonly=True)
     line_ids = fields.One2many("ya.wip.planning.line", "planning_id", copy=False)
-    line_count = fields.Integer(compute="_compute_line_count", string="SKU")
+    line_count = fields.Integer(compute="_compute_line_count", string="SKU Template")
+    selected_count = fields.Integer(compute="_compute_line_count", string="SKU Dipilih")
 
-    @api.depends("line_ids")
+    @api.depends("line_ids", "line_ids.recipe_count")
     def _compute_line_count(self):
         for plan in self:
             plan.line_count = len(plan.line_ids)
+            plan.selected_count = len(plan.line_ids.filtered(lambda line: line.recipe_count > 0))
 
     @api.model
     def _guard_actor(self):
@@ -92,6 +101,20 @@ class WipPlanning(models.Model):
                         for cmd in commands)
             ):
                 raise ValidationError(_("Baris SKU hanya dibuat melalui Muat Data WIP."))
+            # Native initial readonly defaults are harmless only if empty or
+            # equal to their server-owned defaults. Never trust supplied IDs,
+            # dates or snapshot data as authoritative.
+            defaults = {"name": (False, None, "", "/"),
+                        "planning_date": (False, None, fields.Date.context_today(self),
+                                          str(fields.Date.context_today(self))),
+                        "state": (False, None, "draft"),
+                        "snapshot_at": (False, None, ""),
+                        "review_note": (False, None, ""),
+                        "line_count": (False, None, 0),
+                        "selected_count": (False, None, 0)}
+            for key, accepted in defaults.items():
+                if key in vals and vals[key] in accepted:
+                    vals.pop(key)
             if set(vals) - {"warehouse_id", "production_date", "company_id"}:
                 raise ValidationError(_("Kolom dokumen baru tidak dapat diisi: %s") %
                                       ", ".join(sorted(set(vals) - {"warehouse_id", "production_date", "company_id"})))
@@ -126,8 +149,9 @@ class WipPlanning(models.Model):
         return super().write(vals)
 
     def action_load_data(self):
-        """Snapshot current own-kitchen stock and confirmed WIP output.
-        A refresh deliberately resets counts; UI confirmation warns user.
+        """Load a manual WIP template with zero production selections.
+        Stock and open WIP MO are reference facts, not automatic production.
+        A reload deliberately clears counts; UI confirmation warns user.
         No source operational method called, only ORM read + draft rows.
         """
         self.ensure_one()
@@ -192,14 +216,16 @@ class WipPlanning(models.Model):
             try:
                 onhand = signed_whole(physical[product.id])
                 pending = checked_max(signed_whole(outstanding[product.id]))
-                suggestion = propose_recipes(cfg.maximum_stock, onhand, pending, cfg.recipe_qty)
+                # Validate positive max/recipe only. Do not preselect any quantity.
+                if not cfg.recipe_qty or cfg.maximum_stock % cfg.recipe_qty:
+                    raise ValidationError(_("Maximum Stock / satu resep tidak valid."))
             except ValidationError as exc:
                 notes.append("%s: %s" % (product.display_name, exc))
                 continue
             vals.append(dict(planning_id=self.id, product_id=product.id,
                 uom_id=cfg.uom_id.id, physical_stock=onhand, maximum_stock=cfg.maximum_stock,
                 recipe_qty=cfg.recipe_qty, open_mo_qty=pending,
-                suggested_count=suggestion, recipe_count=suggestion))
+                suggested_count=0, recipe_count=0))
         if not vals:
             raise UserError(_("Tidak ada baris siap planning.\n%s") % "\n".join(notes[:30]))
         # All new rows prepared before destructive replacement, same transaction.
@@ -236,7 +262,7 @@ class WipPlanningLine(models.Model):
     recipe_qty = fields.Integer(string="Qty 1 Resep", readonly=True)
     open_mo_qty = fields.Integer(string="MO Open", readonly=True)
     suggested_count = fields.Integer(string="Usulan Resep", readonly=True)
-    recipe_count = fields.Integer(string="Jumlah Resep", required=True)
+    recipe_count = fields.Integer(string="Jumlah Resep", required=True, default=0)
     qty_make = fields.Integer(string="Qty Buat", compute="_compute_qty_make")
     above_max = fields.Boolean(string="Di atas Max", compute="_compute_qty_make")
     _unique_product = models.Constraint("UNIQUE(planning_id,product_id)",
@@ -269,11 +295,12 @@ class WipPlanningLine(models.Model):
             raise ValidationError(_("Hanya Jumlah Resep dapat diubah."))
         if not vals:
             return True
+        count = draft_recipe_count(vals["recipe_count"])
         for line in self:
             if line.company_id != self.env.company:
                 raise AccessError(_("Gunakan perusahaan aktif."))
-            maximum_from_recipes(vals["recipe_count"], line.recipe_qty, line.product_id.display_name)
-        return super().write({"recipe_count": checked_max(vals["recipe_count"])})
+            maximum_from_recipes(count, line.recipe_qty, line.product_id.display_name)
+        return super().write({"recipe_count": count})
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_load(self):

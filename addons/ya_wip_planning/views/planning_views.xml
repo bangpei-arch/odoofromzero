@@ -20,11 +20,11 @@
     <field name="arch" type="xml">
       <form string="WIP Planning" duplicate="false">
         <header>
-          <button name="action_load_data" type="object" string="Muat Data WIP"
-                  invisible="snapshot_at" class="btn-primary"/>
-          <button name="action_load_data" type="object" string="Muat Ulang"
+          <button name="action_load_data" type="object" string="Reload Data WIP"
+                  invisible="snapshot_at or not warehouse_id or not production_date" class="btn-primary"/>
+          <button name="action_load_data" type="object" string="Reload Data WIP"
                   invisible="not snapshot_at"
-                  confirm="Muat ulang stok dan usulan; perubahan Jumlah Resep pada draft ini akan diganti. Lanjut?"/>
+                  confirm="Reload template akan mengembalikan semua Jumlah Resep pada draft ini ke 0. Lanjut?"/>
           <field name="state" widget="statusbar"/>
         </header>
         <sheet>
@@ -41,6 +41,7 @@
               <field name="company_id" invisible="1"/>
               <field name="snapshot_at" readonly="1"/>
               <field name="line_count"/>
+              <field name="selected_count"/>
             </group>
           </group>
           <field name="line_ids" nolabel="1">
@@ -50,16 +51,15 @@
               <field name="uom_id" options="{'no_open': True}"/>
               <field name="physical_stock"/>
               <field name="maximum_stock"/>
-              <field name="open_mo_qty"/>
+              <field name="open_mo_qty" optional="hide"/>
               <field name="recipe_qty"/>
-              <field name="suggested_count" optional="hide"/>
               <field name="recipe_count"/>
               <field name="qty_make" readonly="1"/>
               <field name="above_max" column_invisible="True"/>
             </list>
           </field>
           <field name="review_note" readonly="1" invisible="not review_note"/>
-          <div class="text-muted">Draft saja. Usulan dibulatkan ke bawah, memperhitungkan MO WIP terbuka. Baris kuning: proyeksi di atas Max. Tidak ada penerbitan MO atau perubahan stok.</div>
+          <div class="text-muted">Isi Jumlah Resep hanya untuk SKU yang akan dibuat. Kosong / 0 = tidak diproduksi. Qty Buat otomatis. Stok dan Max adalah referensi. Baris kuning: proyeksi di atas Max. Draft belum menerbitkan MO.</div>
         </sheet>
       </form>
     </field>
