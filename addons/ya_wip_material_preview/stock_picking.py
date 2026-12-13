@@ -11,13 +11,14 @@ class StockPicking(models.Model):
     ya_wip_planning_id = fields.Many2one(
         'ya.wip.planning', readonly=True, copy=False, ondelete='restrict', check_company=True,
     )
+    ya_wip_buffer_transfer = fields.Boolean(readonly=True, copy=False, index=True)
     ya_wip_request = fields.Json(readonly=True, copy=False)
     _ya_wip_one_transfer = models.Constraint(
         'UNIQUE (ya_wip_planning_id)', 'WIP Planning ini sudah memiliki transfer.',
     )
 
     def write(self, vals):
-        if {'ya_wip_planning_id', 'ya_wip_request'} & vals.keys():
+        if {'ya_wip_planning_id', 'ya_wip_buffer_transfer', 'ya_wip_request'} & vals.keys():
             raise UserError(_('Referensi dan permintaan transfer WIP terkunci.'))
         return super().write(vals)
 
@@ -55,7 +56,7 @@ class StockPicking(models.Model):
             ))
 
     def _check_wip_requested_quantities(self, require_picked=False):
-        for picking in self.filtered('ya_wip_planning_id'):
+        for picking in self.filtered(lambda picking: picking.ya_wip_planning_id or picking.ya_wip_buffer_transfer):
             request = picking.ya_wip_request or {}
             materials = request.get('materials', {})
             moves = picking.move_ids.filtered(lambda move: move.state != 'cancel')
@@ -102,7 +103,7 @@ class StockPicking(models.Model):
 
     def _action_done(self):
         self._check_wip_requested_quantities(require_picked=True)
-        for picking in self.filtered('ya_wip_planning_id'):
+        for picking in self.filtered(lambda picking: picking.ya_wip_planning_id or picking.ya_wip_buffer_transfer):
             picking._check_wip_physical_stock()
         return super()._action_done()
 
@@ -112,4 +113,5 @@ class StockMove(models.Model):
 
     def _skip_push(self):
         self.ensure_one()
-        return bool(self.picking_id.ya_wip_planning_id) or super()._skip_push()
+        picking = self.picking_id
+        return bool(picking.ya_wip_planning_id or picking.ya_wip_buffer_transfer) or super()._skip_push()

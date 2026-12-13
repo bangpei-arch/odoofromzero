@@ -1,3 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_wip_material_preview_user,WIP Material Requirement preview,model_ya_wip_material_preview,mrp.group_mrp_user,1,1,1,0
 access_wip_material_preview_line_user,WIP Material Requirement preview line,model_ya_wip_material_preview_line,mrp.group_mrp_user,1,0,1,0
+access_wip_buffer_transfer_user,WIP stock transfer,model_ya_wip_buffer_transfer,stock.group_stock_user,1,1,1,1
+access_wip_buffer_transfer_line_user,WIP stock transfer line,model_ya_wip_buffer_transfer_line,stock.group_stock_user,1,1,1,1

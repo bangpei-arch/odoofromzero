@@ -1,10 +1,10 @@
 {
     'name': 'YA WIP Material Requirement',
-    'version': '19.0.1.0.5',
+    'version': '19.0.1.0.6',
     'category': 'Manufacturing',
-    'summary': 'Material recap, internal transfer and draft manufacturing for confirmed WIP planning',
+    'summary': 'Material preparation, manufacturing, stock transfers and reports for WIP',
     'depends': ['ya_wip_planning'],
-    'data': ['security/ir.model.access.csv', 'views/material_preview_views.xml'],
+    'data': ['security/ir.model.access.csv', 'views/material_preview_views.xml', 'views/buffer_transfer_views.xml'],
     'installable': True,
     'license': 'LGPL-3',
 }

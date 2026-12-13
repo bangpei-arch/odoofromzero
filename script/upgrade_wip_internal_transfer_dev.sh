@@ -45,6 +45,10 @@ case "$baseline" in
         baseline_commit=30883c29f1e8297f4e4a2dc03e1472eeb01ef6f0
         previous_files+=(stock_picking.py)
         ;;
+    "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.5}")
+        baseline_commit=ace786b4fefabe9ed107ae4112088048bbe63b2b
+        previous_files+=(stock_picking.py mrp_production.py)
+        ;;
     *)
         printf 'STOP: versi atau status modul DEV berbeda.\n%s\n' "$baseline" >&2
         exit 2
@@ -75,8 +79,8 @@ sudo -u odoo19 /opt/odoo19/venv/bin/python3 /opt/odoo19/odoo/odoo-bin \
     -c /etc/odoo19.conf -d "$database" -u "$addon" --stop-after-init --no-http
 
 installed=$(module_versions)
-[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.5}" ]]
+[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.6}" ]]
 sudo systemctl start odoo19
 trap - EXIT
 systemctl is-active odoo19
-printf '%s\n' 'DEV_WIP_MO_DRAFT_UPDATED; GUI verifikasi masih pending.'
+printf '%s\n' 'DEV_WIP_BUFFER_TRANSFER_REPORT_UPDATED; GUI verifikasi masih pending.'
