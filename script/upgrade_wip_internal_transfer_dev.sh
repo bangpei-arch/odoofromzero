@@ -15,7 +15,6 @@ database=erp-yussyakmal-mrp-test-RO_SO
 addon=ya_wip_material_preview
 source_dir="addons/$addon"
 active_dir="/opt/odoo19/custom-addons/$addon"
-baseline_commit=61a3ac4a1d5acf0a116943cfde51e54a92d01ed3
 
 module_versions() {
     sudo -u postgres psql -XAt -v ON_ERROR_STOP=1 -d "$database" <<'SQL'
@@ -29,16 +28,26 @@ SQL
 
 expected=$'ya_wip_management:installed:19.0.1.0.2\nya_wip_material_preview:installed:19.0.1.0.1\nya_wip_planning:installed:19.0.1.0.6'
 baseline=$(module_versions)
-if [[ $baseline != "$expected" ]]; then
-    printf 'STOP: versi atau status modul DEV berbeda.\n%s\n' "$baseline" >&2
-    exit 2
-fi
+previous_files=(__init__.py __manifest__.py material_preview.py security/ir.model.access.csv views/material_preview_views.xml)
+case "$baseline" in
+    "$expected")
+        baseline_commit=61a3ac4a1d5acf0a116943cfde51e54a92d01ed3
+        ;;
+    "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.2}")
+        baseline_commit=74aea3081d058391f48ed815dc8382ad92737500
+        previous_files+=(stock_picking.py)
+        ;;
+    *)
+        printf 'STOP: versi atau status modul DEV berbeda.\n%s\n' "$baseline" >&2
+        exit 2
+        ;;
+esac
 if ! sudo test -d "$active_dir" || ! sudo test ! -L "$active_dir"; then
     printf 'STOP: folder addon aktif tidak ditemukan, tidak dapat diperiksa, atau berupa symlink: %s\n' "$active_dir" >&2
     exit 2
 fi
 
-for file in __init__.py __manifest__.py material_preview.py security/ir.model.access.csv views/material_preview_views.xml; do
+for file in "${previous_files[@]}"; do
     if ! git show "$baseline_commit:$source_dir/$file" | sudo cmp -s - "$active_dir/$file"; then
         printf 'STOP: source aktif berbeda pada %s.\n' "$file" >&2
         exit 2
@@ -58,7 +67,7 @@ sudo -u odoo19 /opt/odoo19/venv/bin/python3 /opt/odoo19/odoo/odoo-bin \
     -c /etc/odoo19.conf -d "$database" -u "$addon" --stop-after-init --no-http
 
 installed=$(module_versions)
-[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.2}" ]]
+[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.3}" ]]
 sudo systemctl start odoo19
 trap - EXIT
 systemctl is-active odoo19

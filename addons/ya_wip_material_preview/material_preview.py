@@ -5,6 +5,9 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tools import float_compare
 
 
+_MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+
 class WipPlanning(models.Model):
     _inherit = 'ya.wip.planning'
 
@@ -206,7 +209,7 @@ class WipMaterialPreview(models.TransientModel):
                     'destination_id': destination.id,
                     'materials': materials,
                 },
-                'origin': planning.name,
+                'origin': self._wip_transfer_origin(warehouse, planning),
                 'company_id': planning.company_id.id,
                 'picking_type_id': warehouse.int_type_id.id,
                 'location_id': source.id,
@@ -219,6 +222,13 @@ class WipMaterialPreview(models.TransientModel):
             picking._check_wip_requested_quantities()
             picking._check_wip_source_commitments()
         return self._wip_transfer_action(picking)
+
+    def _wip_transfer_origin(self, source_warehouse, planning):
+        reference = planning.name.removeprefix('WIP/')
+        counter = f'{int(reference):02d}' if reference.isascii() and reference.isdecimal() else f'ID{planning.id}'
+        date = planning.production_date
+        date_label = f'{date.year:04d}-{_MONTHS[date.month - 1]}-{date.day:02d}'
+        return f'WIP-{counter}-{source_warehouse.code}-{planning.warehouse_id.code}-{date_label}'
 
     def _wip_transfer_action(self, picking):
         return {
