@@ -1,8 +1,11 @@
 from collections import defaultdict
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
+
+
+_WIP_RECIPE_TOKEN = object()
 
 
 class WipPlanning(models.Model):
@@ -129,25 +132,106 @@ class MrpProduction(models.Model):
             ):
                 raise UserError(_('Qty, BoM atau lokasi MO berbeda dari WIP Planning Confirmed.'))
 
-            required = {
-                (material['product_id'], material['uom_id']): material['gross_qty']
-                for material in row['materials']
+            order._check_wip_planned_components(row)
+
+    def _check_wip_planned_components(self, row):
+        self.ensure_one()
+        required = {
+            (material['product_id'], material['uom_id']): material['gross_qty']
+            for material in row['materials']
+        }
+        planned = defaultdict(float)
+        for move in self.move_raw_ids.filtered(lambda move: move.state != 'cancel'):
+            if move.location_id != self.location_src_id:
+                raise UserError(_('Lokasi bahan MO WIP berbeda dari lokasi sumber dapur.'))
+            product_uom = move.product_id.uom_id
+            quantity = move.product_uom._compute_quantity(move.product_uom_qty, product_uom, round=False)
+            if quantity:
+                planned[(move.product_id.id, product_uom.id)] += quantity
+        if planned.keys() != required.keys() or any(
+            float_compare(planned[key], required[key], precision_digits=7) for key in required
+        ):
+            raise UserError(_('Kebutuhan bahan MO berubah dari BoM saat WIP Planning dikonfirmasi: %s',
+                              self.product_id.display_name))
+
+    def _wip_over_yield_recipe(self):
+        self.ensure_one()
+        if not self.ya_wip_planning_id or self.qty_produced:
+            return None
+
+        for row in self.ya_wip_planning_id.confirmed_materials or []:
+            if row['product_id'] != self.product_id.id:
+                continue
+            planned_uom = self.env['uom.uom'].browse(row['uom_id'])
+            planned = planned_uom._compute_quantity(row['qty_make'], self.product_uom_id, round=False)
+            if float_compare(self.qty_producing, planned, precision_digits=7) > 0:
+                return row
+        return None
+
+    def _set_qty_producing(self, pick_manual_consumption_moves=True):
+        self.ensure_one()
+        if self.state not in ('confirmed', 'progress', 'to_close'):
+            return super()._set_qty_producing(pick_manual_consumption_moves)
+        recipe = self._wip_over_yield_recipe()
+        if not recipe:
+            return super()._set_qty_producing(pick_manual_consumption_moves)
+        self._check_wip_planned_components(recipe)
+        order = self.with_context(_ya_wip_recipe_quantity=_WIP_RECIPE_TOKEN)
+        return super(MrpProduction, order)._set_qty_producing(pick_manual_consumption_moves)
+
+    def _get_consumption_issues(self):
+        wip_recipes = [(order, order._wip_over_yield_recipe()) for order in self]
+        over_yield = self.browse([order.id for order, recipe in wip_recipes if recipe])
+        issues = super(MrpProduction, self - over_yield)._get_consumption_issues()
+        for order, recipe in wip_recipes:
+            if not recipe:
+                continue
+            order._check_wip_planned_components(recipe)
+            if self.env.context.get('skip_consumption') or order.consumption == 'flexible':
+                continue
+
+            expected = {
+                item['product_id']: item['gross_qty'] for item in recipe['materials']
             }
-            planned = defaultdict(float)
-            for move in order.move_raw_ids.filtered(lambda move: move.state != 'cancel'):
-                if move.location_id != order.location_src_id:
-                    raise UserError(_('Lokasi bahan MO WIP berbeda dari lokasi sumber dapur.'))
-                product_uom = move.product_id.uom_id
-                quantity = move.product_uom._compute_quantity(move.product_uom_qty, product_uom, round=False)
-                if quantity:
-                    planned[(move.product_id.id, product_uom.id)] += quantity
-            if planned.keys() != required.keys() or any(
-                float_compare(planned[key], required[key], precision_digits=7) for key in required
-            ):
-                raise UserError(_('Kebutuhan bahan MO berubah dari BoM saat WIP Planning dikonfirmasi: %s',
-                                  order.product_id.display_name))
+            used = defaultdict(float)
+            for move in order.move_raw_ids.filtered(lambda move: move.picked and move.state != 'cancel'):
+                product = move.product_id
+                used[product.id] += move.product_uom._compute_quantity(
+                    move._get_picked_quantity(), product.uom_id, round=False,
+                )
+            for product in self.env['product.product'].browse(sorted(expected.keys() | used.keys())):
+                if product.uom_id.compare(used[product.id], expected.get(product.id, 0.0)):
+                    issues.append((order, product, used[product.id], expected.get(product.id, 0.0)))
+        return issues
 
     def action_confirm(self):
         wip_drafts = self.filtered(lambda order: order.ya_wip_planning_id and order.state == 'draft')
         wip_drafts._check_wip_manufacturing_snapshot()
         return super().action_confirm()
+
+
+class StockMove(models.Model):
+    _inherit = 'stock.move'
+
+    def _set_quantity_done(self, qty):
+        self.ensure_one()
+        order = self.raw_material_production_id
+        if (
+            self.env.context.get('_ya_wip_recipe_quantity') is _WIP_RECIPE_TOKEN
+            and order and order._wip_over_yield_recipe()
+        ):
+            # Keep any lower native cap from tracked component availability.
+            qty = min(qty, self.product_uom.round(self.product_uom_qty))
+        return super()._set_quantity_done(qty)
+
+    @api.depends(
+        'raw_material_production_id.qty_producing', 'raw_material_production_id.qty_produced',
+        'raw_material_production_id.ya_wip_planning_id',
+        'raw_material_production_id.product_uom_id', 'product_uom_qty', 'product_uom', 'state',
+    )
+    def _compute_should_consume_qty(self):
+        super()._compute_should_consume_qty()
+        for move in self:
+            order = move.raw_material_production_id
+            if move.state not in ('done', 'cancel') and move.product_uom and order and order._wip_over_yield_recipe():
+                move.should_consume_qty = move.product_uom.round(move.product_uom_qty)
