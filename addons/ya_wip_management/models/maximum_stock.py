@@ -57,6 +57,13 @@ def check_recipe_max(value, recipe, label):
             "product": label, "batch": batch, "examples": " / ".join(examples) or "-"})
     return value
 
+def maximum_from_recipes(count, recipe, label):
+    count = checked_max(count)
+    batch = whole_recipe(recipe)
+    if not batch:
+        raise ValidationError(_("%s: hasil satu resep tidak valid; review BoM/UoM.") % label)
+    return checked_max(count * batch)
+
 
 class WipMaximumStock(models.Model):
     _name = "ya.wip.maximum.stock"
@@ -76,7 +83,9 @@ class WipMaximumStock(models.Model):
     uom_id = fields.Many2one("uom.uom", string="Satuan", required=True,
                               readonly=True, ondelete="restrict")
     maximum_stock = fields.Integer(string="Maximum Stock", required=True, default=0)
-    recipe_qty = fields.Float(string="Qty 1 Resep", compute="_compute_status", digits=(16, 6))
+    recipe_qty = fields.Integer(string="Qty 1 Resep", compute="_compute_status")
+    recipe_count = fields.Integer(string="Jumlah Resep", compute="_compute_recipe_count",
+                                   inverse="_inverse_recipe_count")
     status = fields.Selection([
         ("unset", "Belum Dikonfigurasi"), ("ready", "Terkonfigurasi"),
         ("review", "Review Master"), ("invalid_max", "Koreksi Max"),
@@ -155,14 +164,34 @@ class WipMaximumStock(models.Model):
                     maps[company] = {}
             key = (row.warehouse_id.id, row.product_id.id)
             bom = maps[company].get(key)
-            row.recipe_qty = recipe_stock_quantity(bom, row.product_id)
-            batch = whole_recipe(row.recipe_qty)
+            batch = whole_recipe(recipe_stock_quantity(bom, row.product_id))
+            row.recipe_qty = batch
             if not bom or row.uom_id != row.product_id.uom_id or not batch:
                 row.status = "review"
             elif row.maximum_stock and row.maximum_stock % batch:
                 row.status = "invalid_max"
             else:
                 row.status = "ready" if row.maximum_stock > 0 else "unset"
+
+    @api.depends("maximum_stock", "recipe_qty", "status")
+    def _compute_recipe_count(self):
+        for row in self:
+            batch = row.recipe_qty
+            row.recipe_count = (row.maximum_stock // batch
+                                if batch and row.status == "ready" else 0)
+
+    def _inverse_recipe_count(self):
+        # Normal create/write explicitly translates the input before calling ORM.
+        # Keep inverse safe if invoked through another native ORM path.
+        for row in self:
+            row.write({"recipe_count": row.recipe_count})
+
+    @api.onchange("recipe_count")
+    def _onchange_recipe_count(self):
+        for row in self:
+            if row.recipe_qty and row.status != "review":
+                row.maximum_stock = maximum_from_recipes(
+                    row.recipe_count, row.recipe_qty, row.product_id.display_name)
 
     @api.model
     def _check_manager(self):
@@ -176,7 +205,7 @@ class WipMaximumStock(models.Model):
         pairs, _stats = self._master_pairs(company)
         clean = []
         for vals in vals_list:
-            if set(vals) - {"company_id", "warehouse_id", "product_id", "uom_id", "maximum_stock"}:
+            if set(vals) - {"company_id", "warehouse_id", "product_id", "uom_id", "maximum_stock", "recipe_count"}:
                 raise ValidationError(_("Kolom konfigurasi tidak dikenal."))
             key = (vals.get("warehouse_id"), vals.get("product_id"))
             if key not in pairs or vals.get("company_id", company.id) != company.id:
@@ -184,29 +213,47 @@ class WipMaximumStock(models.Model):
             p = self.env["product.product"].browse(key[1])
             if vals.get("uom_id", p.uom_id.id) != p.uom_id.id:
                 raise ValidationError(_("Gunakan satuan stok produk."))
+            recipe = recipe_stock_quantity(pairs[key], p)
+            vals = dict(vals)
+            if "recipe_count" in vals:
+                computed = maximum_from_recipes(vals.pop("recipe_count"), recipe, p.display_name)
+                if "maximum_stock" in vals and checked_max(vals["maximum_stock"]) != computed:
+                    raise ValidationError(_("Jumlah Resep dan Maximum Stock tidak sesuai."))
+                vals["maximum_stock"] = computed
             clean.append(dict(vals, company_id=company.id, uom_id=p.uom_id.id,
                               maximum_stock=check_recipe_max(vals.get("maximum_stock", 0),
-                                  recipe_stock_quantity(pairs[key], p), p.display_name)))
+                                  recipe, p.display_name)))
         return super().create(clean)
 
     def write(self, vals):
         self._check_manager()
-        if set(vals) - {"maximum_stock"}:
-            raise ValidationError(_("Hanya Maximum Stock yang boleh diubah."))
+        if set(vals) - {"maximum_stock", "recipe_count"}:
+            raise ValidationError(_("Hanya Jumlah Resep / Maximum Stock yang boleh diubah."))
         if not vals:
             return True
         if any(r.company_id != self.env.company for r in self):
             raise AccessError(_("Pilih perusahaan konfigurasi terlebih dahulu."))
         self.check_access("write")
         pairs, _stats = self._master_pairs(self.env.company)
-        value = checked_max(vals["maximum_stock"])
+        # Validate all rows before writing any; multi-record recipe input can
+        # produce different stock targets per SKU. Do not trust client previews.
+        updates = {}
         for row in self:
             key = (row.warehouse_id.id, row.product_id.id)
             if key not in pairs or row.uom_id != row.product_id.uom_id:
                 raise ValidationError(_("Master WIP berubah atau ambigu; review dahulu."))
-            check_recipe_max(value, recipe_stock_quantity(pairs[key], row.product_id),
-                             row.product_id.display_name)
-        return super().write({"maximum_stock": value})
+            recipe = recipe_stock_quantity(pairs[key], row.product_id)
+            if "recipe_count" in vals:
+                value = maximum_from_recipes(vals["recipe_count"], recipe, row.product_id.display_name)
+                if "maximum_stock" in vals and checked_max(vals["maximum_stock"]) != value:
+                    raise ValidationError(_("Jumlah Resep dan Maximum Stock tidak sesuai. Muat ulang form."))
+            else:
+                value = check_recipe_max(vals["maximum_stock"], recipe, row.product_id.display_name)
+            updates.setdefault(value, self.browse())
+            updates[value] |= row
+        for value, rows in updates.items():
+            super(WipMaximumStock, rows).write({"maximum_stock": value})
+        return True
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_uninstall(self):

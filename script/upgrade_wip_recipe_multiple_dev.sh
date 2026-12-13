@@ -21,7 +21,11 @@ for module in mrp stock ya_sale_production_capacity ya_capacity_reporting stock_
     [[ "$(sql "SELECT state FROM ir_module_module WHERE name='$module'")" == installed ]] || fail "Missing installed dependency/baseline: $module"
 done
 [[ -z "$(sql "SELECT name FROM ir_module_module WHERE state IN ('to install','to upgrade','to remove')")" ]] || fail "Pending module changes"
-[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.0" ]] || fail "Expected installed V1 baseline"
+case "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" in
+  installed:19.0.1.0.0) BASELINE=d19820e01ffa2ff74a25bbb19ec2042ddf3d366e ;;
+  installed:19.0.1.0.1) BASELINE=8d18bcc558e8a9ec97e01e1dbd641a1d3c05afbd ;;
+  *) fail "Expected installed V1 or V1.1 baseline; do not retry blindly" ;;
+esac
 CONFIGURED="$(sudo "$PY" - "$CONF" <<'PY'
 import configparser,sys
 cfg=configparser.RawConfigParser(strict=False)
@@ -38,7 +42,7 @@ for root in "${ROOTS[@]}"; do
 done
 [[ "$found" == 1 ]] || fail "Active addon root not unique"
 for file in __manifest__.py models/maximum_stock.py views/wip_maximum_stock_views.xml; do
-    git show "d19820e01ffa2ff74a25bbb19ec2042ddf3d366e:addons/$ADDON/$file" | sudo cmp -s - "$ACTIVE/$ADDON/$file" || fail "Live baseline differs: $file"
+    git show "$BASELINE:addons/$ADDON/$file" | sudo cmp -s - "$ACTIVE/$ADDON/$file" || fail "Live baseline differs: $file"
 done
 STAGE="$(mktemp -d /tmp/ya-wip-recipe.XXXXXXXX)"
 PHASE=preflight
@@ -88,7 +92,7 @@ for file in __manifest__.py models/maximum_stock.py views/wip_maximum_stock_view
     sudo install -m 0644 -o odoo19 -g odoo19 "$STAGE/addons/$ADDON/$file" "$ACTIVE/$ADDON/$file"
 done
 sudo -u odoo19 "$PY" "$BIN" -c "$CONF" -d "$DB" -u "$ADDON" --stop-after-init --no-http --max-cron-threads=0
-[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.1" ]] || fail "Upgrade not confirmed"
+[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.2" ]] || fail "Upgrade not confirmed"
 sql "SELECT id,company_id,warehouse_id,product_id,uom_id,maximum_stock FROM ya_wip_maximum_stock ORDER BY id" > "$BACKUP/config-after.txt"
 cmp "$BACKUP/config-before.txt" "$BACKUP/config-after.txt" || fail "Existing config changed"
 sql "SELECT name || ':' || coalesce(latest_version,'') FROM ir_module_module WHERE state='installed' AND name<>'$ADDON' ORDER BY name" > "$BACKUP/installed-after.txt"
@@ -99,7 +103,7 @@ sudo -u odoo19 env YA_WIP_RECIPE_ROLLBACK=YES "$PY" "$BIN" shell -c "$CONF" -d "
 sudo systemctl start odoo19
 sudo systemctl is-active --quiet odoo19 || fail "Service inactive"
 PHASE=done
-echo "DEV_WIP_RECIPE_MULTIPLE_PASS"
+echo "DEV_WIP_RECIPE_COUNT_PASS"
 echo "ODOO19_SERVICE_ACTIVE: YES"
 echo "ONLY_WIP_ADDON_UPGRADE_EXISTING_MAX_VALUES_PRESERVED"
-echo "GUI_RECIPE_COLUMN: PENDING"
+echo "GUI_RECIPE_COUNT_INPUT: PENDING"
