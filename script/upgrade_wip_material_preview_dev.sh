@@ -29,8 +29,12 @@ SQL
 
 expected=$'ya_wip_management:installed:19.0.1.0.2\nya_wip_material_preview:installed:19.0.1.0.0\nya_wip_planning:installed:19.0.1.0.6'
 baseline=$(module_versions)
-if [[ $baseline != "$expected" || ! -d $active_dir || -L $active_dir ]]; then
-    printf 'STOP: baseline DEV berbeda.\n%s\n' "$baseline" >&2
+if [[ $baseline != "$expected" ]]; then
+    printf 'STOP: versi atau status modul DEV berbeda.\n%s\n' "$baseline" >&2
+    exit 2
+fi
+if ! sudo test -d "$active_dir" || ! sudo test ! -L "$active_dir"; then
+    printf 'STOP: folder addon aktif tidak ditemukan, tidak dapat diperiksa, atau berupa symlink: %s\n' "$active_dir" >&2
     exit 2
 fi
 
