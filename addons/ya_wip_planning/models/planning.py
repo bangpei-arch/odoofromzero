@@ -29,6 +29,17 @@ def draft_recipe_count(value):
     return checked_max(value)
 
 
+def validate_planning_count(value, recipe, maximum, label):
+    """Max is a per-document production ceiling, not a replenishment target."""
+    count = draft_recipe_count(value)
+    qty = maximum_from_recipes(count, recipe, label)
+    maximum = checked_max(maximum)
+    if qty > maximum:
+        raise ValidationError(_("%(product)s: maksimal %(count)s resep (Max %(max)s). Qty Buat %(qty)s melebihi Max.") % {
+            "product": label, "count": maximum // recipe, "max": maximum, "qty": qty})
+    return count
+
+
 def propose_recipes(maximum, physical, outstanding, recipe):
     maximum = checked_max(maximum)
     outstanding = checked_max(outstanding)
@@ -271,20 +282,20 @@ class WipPlanningLine(models.Model):
         "CHECK(maximum_stock > 0 AND recipe_qty > 0 AND recipe_count >= 0 AND open_mo_qty >= 0)",
         "Kuantitas planning tidak valid.")
 
-    @api.depends("recipe_count", "recipe_qty", "physical_stock", "open_mo_qty", "maximum_stock")
+    @api.depends("recipe_count", "recipe_qty", "maximum_stock")
     def _compute_qty_make(self):
         for line in self:
             line.qty_make = maximum_from_recipes(line.recipe_count, line.recipe_qty,
                 line.product_id.display_name) if line.recipe_qty else 0
-            line.above_max = (line.physical_stock + line.open_mo_qty + line.qty_make
-                              > line.maximum_stock)
+            line.above_max = line.qty_make > line.maximum_stock
 
     @api.model_create_multi
     def create(self, vals_list):
         if self.env.context.get("_ya_wip_draft_load") is not _LOAD_TOKEN:
             raise AccessError(_("Gunakan Muat Data WIP."))
         for vals in vals_list:
-            maximum_from_recipes(vals["recipe_count"], vals["recipe_qty"], "WIP")
+            validate_planning_count(vals["recipe_count"], vals["recipe_qty"],
+                                    vals["maximum_stock"], "WIP")
         return super().create(vals_list)
 
     def write(self, vals):
@@ -299,7 +310,8 @@ class WipPlanningLine(models.Model):
         for line in self:
             if line.company_id != self.env.company:
                 raise AccessError(_("Gunakan perusahaan aktif."))
-            maximum_from_recipes(count, line.recipe_qty, line.product_id.display_name)
+            validate_planning_count(count, line.recipe_qty, line.maximum_stock,
+                                    line.product_id.display_name)
         return super().write({"recipe_count": count})
 
     @api.ondelete(at_uninstall=False)

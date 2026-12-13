@@ -59,7 +59,7 @@
             </list>
           </field>
           <field name="review_note" readonly="1" invisible="not review_note"/>
-          <div class="text-muted">Isi Jumlah Resep hanya untuk SKU yang akan dibuat. Kosong / 0 = tidak diproduksi. Qty Buat otomatis. Stok dan Max adalah referensi. Baris kuning: proyeksi di atas Max. Draft belum menerbitkan MO.</div>
+          <div class="text-muted">Isi Jumlah Resep hanya untuk SKU yang akan dibuat. Kosong / 0 = tidak diproduksi. Qty Buat otomatis. Stok adalah referensi. Qty Buat tidak boleh melebihi Max per SKU. Baris kuning: Qty Buat lama melebihi Max, koreksi atau reload. Draft belum menerbitkan MO.</div>
         </sheet>
       </form>
     </field>

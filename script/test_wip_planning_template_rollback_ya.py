@@ -3,7 +3,7 @@ import os
 import socket
 from odoo import fields
 from odoo.exceptions import ValidationError
-from odoo.addons.ya_wip_planning.models.planning import draft_recipe_count
+from odoo.addons.ya_wip_planning.models.planning import draft_recipe_count, validate_planning_count
 assert socket.gethostname().split(".")[0]=="odoo19c"
 assert env.cr.dbname=="erp-yussyakmal-mrp-test-RO_SO"
 assert os.environ.get("YA_WIP_TEMPLATE_ROLLBACK")=="YES"
@@ -51,6 +51,8 @@ try:
     reject(lambda:E.web_save(dict(base,line_ids=[[0,0,{"recipe_count":1}]]),{"id":{}}))
     reject(lambda:E.web_save(dict(base,name="FORGED"),{"id":{}}))
     print("WIP_TEMPLATE_WEB_SAVE_PASS")
+    assert validate_planning_count(4,3000,12000,"test")==4
+    reject(lambda:validate_planning_count(5,3000,12000,"test"))
     plan.action_load_data()
     assert plan.line_ids and plan.snapshot_at
     assert plan.line_count==len(plan.line_ids) and plan.selected_count==0
@@ -72,6 +74,12 @@ try:
     reject(lambda:line.write({"recipe_count":-1}))
     reject(lambda:line.write({"recipe_count":1.5}))
     print("WIP_TEMPLATE_MANUAL_SELECTION_PASS")
+    limit=line.maximum_stock//line.recipe_qty
+    line.write({"recipe_count":limit})
+    assert line.qty_make==line.maximum_stock and not line.above_max
+    reject(lambda:line.write({"recipe_count":limit+1}))
+    assert line.recipe_count==limit
+    print("WIP_TEMPLATE_MAX_CAP_PASS")
     line.write({"recipe_count":1})
     plan.action_load_data()
     assert plan.line_ids and not any(plan.line_ids.mapped("qty_make"))

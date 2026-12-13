@@ -28,7 +28,8 @@ done
 case "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" in
   installed:19.0.1.0.0) BASELINE=3834936888c73f091e0d27255150290bb19741df ;;
   installed:19.0.1.0.1) BASELINE=5e36407ed2f2b421c2d320965692326c4acc9fc1 ;;
-  *) fail "Expected installed WIP Planning V1 or V1.1 baseline" ;;
+  installed:19.0.1.0.2) BASELINE=2ad0e5c35eb3bb313e0dfb3af6aa3fbd68647b9c ;;
+  *) fail "Expected installed WIP Planning V1, V1.1 or V1.2 baseline" ;;
 esac
 CONFIGURED="$(sudo "$PY" - "$CONF" <<'PY'
 import configparser,sys
@@ -99,7 +100,7 @@ for file in __manifest__.py models/planning.py views/planning_views.xml; do
     sudo install -m 0644 -o odoo19 -g odoo19 "$STAGE/addons/$ADDON/$file" "$ACTIVE/$ADDON/$file"
 done
 sudo -u odoo19 "$PY" "$BIN" -c "$CONF" -d "$DB" -u "$ADDON" --stop-after-init --no-http --max-cron-threads=0
-[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.2" ]] || fail "Upgrade not confirmed"
+[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.3" ]] || fail "Upgrade not confirmed"
 sql "SELECT name || ':' || coalesce(latest_version,'') FROM ir_module_module WHERE state='installed' AND name<>'$ADDON' ORDER BY name" > "$BACKUP/installed-after.txt"
 cmp "$BACKUP/installed-before.txt" "$BACKUP/installed-after.txt" || fail "Existing installed module list/version changed"
 sql "SELECT id,company_id,warehouse_id,product_id,uom_id,maximum_stock FROM ya_wip_maximum_stock ORDER BY id" > "$BACKUP/config-after.txt"
