@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -89,7 +89,38 @@ class WipMaterialPreview(models.TransientModel):
     planning_id = fields.Many2one('ya.wip.planning', required=True, readonly=True, string='Source Document')
     production_date = fields.Date(related='planning_id.production_date', string='Tanggal Produksi')
     warehouse_id = fields.Many2one(related='planning_id.warehouse_id', string='Dapur Tujuan')
-    source_location_id = fields.Many2one('stock.location', required=True, readonly=True, string='Lokasi Sumber')
+    source_location_id = fields.Many2one('stock.location', required=True, string='Lokasi Sumber')
+    allowed_source_location_ids = fields.Many2many(
+        'stock.location', compute='_compute_allowed_source_locations',
+    )
+
+    @api.depends('planning_id', 'planning_id.company_id', 'planning_id.warehouse_id')
+    def _compute_allowed_source_locations(self):
+        for preview in self:
+            planning = preview.planning_id
+            locations = self.env['stock.location']
+            if planning:
+                locations = self.env['stock.warehouse'].search([
+                    ('company_id', '=', planning.company_id.id),
+                    ('id', '!=', planning.warehouse_id.id),
+                    ('lot_stock_id.usage', '=', 'internal'),
+                    ('lot_stock_id.company_id', '=', planning.company_id.id),
+                    ('lot_stock_id.active', '=', True),
+                ]).lot_stock_id
+                locations -= planning.warehouse_id.lot_stock_id
+            preview.allowed_source_location_ids = locations
+
+    @api.constrains('planning_id', 'source_location_id')
+    def _check_source_location(self):
+        for preview in self:
+            if preview.source_location_id not in preview.allowed_source_location_ids:
+                raise UserError(_('Pilih lokasi Stock gudang lain di perusahaan yang sama.'))
+
+    def write(self, vals):
+        if set(vals) - {'source_location_id'}:
+            raise UserError(_('Hanya Lokasi Sumber yang dapat diubah.'))
+        return super().write(vals)
+
     line_ids = fields.One2many('ya.wip.material.preview.line', 'preview_id', readonly=True, string='Bahan')
 
 
@@ -104,4 +135,4 @@ class WipMaterialPreviewLine(models.TransientModel):
     shortage_qty = fields.Float(string='Shortage', readonly=True, digits='Product Unit of Measure')
     kitchen_stock_qty = fields.Float(string='Stok Bebas Dapur', readonly=True, digits='Product Unit of Measure')
     kitchen_qty = fields.Float(string='Pakai Stok Dapur', readonly=True, digits='Product Unit of Measure')
-    cdc_qty = fields.Float(string='Qty Minta ke CDC', readonly=True, digits='Product Unit of Measure')
+    cdc_qty = fields.Float(string='Qty Minta ke Sumber', readonly=True, digits='Product Unit of Measure')

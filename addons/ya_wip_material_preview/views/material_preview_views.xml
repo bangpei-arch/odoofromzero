@@ -4,14 +4,16 @@
     <field name="name">ya.wip.material.preview.form</field>
     <field name="model">ya.wip.material.preview</field>
     <field name="arch" type="xml">
-      <form string="Material Requirement WIP" create="false" edit="false" delete="false">
+      <form string="Material Requirement WIP" create="false" delete="false">
         <group>
           <group>
             <field name="planning_id" options="{'no_open': True}"/>
             <field name="production_date" options="{'numeric': True}"/>
           </group>
           <group>
-            <field name="source_location_id" options="{'no_open': True}"/>
+            <field name="allowed_source_location_ids" invisible="1"/>
+            <field name="source_location_id" domain="[('id', 'in', allowed_source_location_ids)]"
+                   options="{'no_open': True, 'no_create': True}"/>
             <field name="warehouse_id" options="{'no_open': True}"/>
           </group>
         </group>
@@ -19,11 +21,11 @@
           <list create="false" edit="false" delete="false">
             <field name="product_id" options="{'no_open': True}"/>
             <field name="uom_id" options="{'no_open': True}"/>
-            <field name="full_qty"/>
-            <field name="shortage_qty"/>
-            <field name="kitchen_stock_qty" optional="hide"/>
-            <field name="kitchen_qty"/>
-            <field name="cdc_qty"/>
+            <field name="full_qty" digits="[16, 0]"/>
+            <field name="shortage_qty" digits="[16, 0]"/>
+            <field name="kitchen_stock_qty" digits="[16, 0]" optional="hide"/>
+            <field name="kitchen_qty" digits="[16, 0]"/>
+            <field name="cdc_qty" digits="[16, 0]"/>
           </list>
         </field>
         <div class="text-muted">Pratinjau memakai stok fisik yang belum direservasi saat dibuka. Bahan belum dialokasikan.</div>
@@ -40,7 +42,7 @@
     <field name="arch" type="xml">
       <xpath expr="//header/field[@name='state']" position="before">
         <button name="action_preview_material_requirement" type="object" string="Material Requirement"
-                invisible="state != 'confirmed'" groups="mrp.group_mrp_user"/>
+                class="btn-primary" invisible="state != 'confirmed'" groups="mrp.group_mrp_user"/>
       </xpath>
     </field>
   </record>

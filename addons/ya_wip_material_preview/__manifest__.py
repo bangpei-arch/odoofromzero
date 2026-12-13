@@ -1,6 +1,6 @@
 {
     'name': 'YA WIP Material Requirement',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Read-only material recap for confirmed WIP planning',
     'depends': ['ya_wip_planning'],
