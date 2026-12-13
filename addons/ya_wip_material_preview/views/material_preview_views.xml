@@ -56,6 +56,42 @@
     <field name="model">mrp.production</field>
     <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
     <field name="arch" type="xml">
+      <xpath expr="//div[@name='qty']/preceding-sibling::label[@for='product_qty'][1]" position="attributes">
+        <attribute name="invisible" add="ya_wip_planning_id" separator=" or "/>
+      </xpath>
+      <xpath expr="//div[@name='qty']" position="before">
+        <label for="wip_frozen_qty" string="Qty Rencana WIP" invisible="not ya_wip_planning_id"/>
+      </xpath>
+      <xpath expr="//div[@name='qty']/div[field[@name='qty_producing']]" position="attributes">
+        <attribute name="invisible" add="ya_wip_planning_id" separator=" or "/>
+      </xpath>
+      <xpath expr="//div[@name='qty']/field[@name='product_qty']" position="attributes">
+        <attribute name="invisible" add="ya_wip_planning_id" separator=" or "/>
+      </xpath>
+      <xpath expr="//div[@name='qty']/field[@name='product_qty']" position="before">
+        <field name="ya_wip_planned_qty" id="wip_frozen_qty" digits="[16, 0]" invisible="not ya_wip_planning_id"/>
+      </xpath>
+      <xpath expr="//div[@name='qty']/button[field[@name='product_qty']]" position="attributes">
+        <attribute name="invisible" add="ya_wip_planning_id" separator=" or "/>
+      </xpath>
+      <xpath expr="//div[@name='qty']/field[@name='product_uom_id']" position="attributes">
+        <attribute name="readonly" add="ya_wip_planning_id" separator=" or "/>
+      </xpath>
+      <xpath expr="//div[@name='qty']/span[@name='to_produce']" position="attributes">
+        <attribute name="invisible" add="ya_wip_planning_id" separator=" or "/>
+      </xpath>
+      <xpath expr="//div[@name='qty']" position="after">
+        <field name="product_qty" string="Koreksi Qty Rencana" digits="[16, 0]"
+               invisible="not ya_wip_planning_id or state != 'draft' or product_qty == ya_wip_planned_qty"/>
+        <field name="qty_producing" string="Qty Hasil Aktual" digits="[16, 0]" force_save="1"
+               invisible="not ya_wip_planning_id or state not in ('confirmed', 'progress', 'to_close')"
+               readonly="product_tracking == 'serial'"/>
+        <field name="qty_produced" string="Qty Hasil Aktual" digits="[16, 0]"
+               invisible="not ya_wip_planning_id or state != 'done'" readonly="1"/>
+        <div class="text-muted" colspan="2" invisible="not ya_wip_planning_id or state != 'draft'">
+          Isi Qty Hasil Aktual setelah MO di-Confirm.
+        </div>
+      </xpath>
       <xpath expr="//page[@name='miscellaneous']//field[@name='origin']" position="after">
         <field name="ya_wip_planning_id" invisible="not ya_wip_planning_id"/>
         <field name="ya_wip_production_date" string="Tanggal Produksi Planning"

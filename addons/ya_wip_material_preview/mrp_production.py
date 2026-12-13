@@ -105,6 +105,9 @@ class MrpProduction(models.Model):
         'ya.wip.planning', readonly=True, copy=False, ondelete='restrict', check_company=True,
     )
     ya_wip_production_date = fields.Date(related='ya_wip_planning_id.production_date')
+    ya_wip_planned_qty = fields.Float(
+        string='Qty Rencana WIP', compute='_compute_ya_wip_planned_qty', digits='Product Unit',
+    )
     _ya_wip_one_order_per_product = models.Constraint(
         'UNIQUE (ya_wip_planning_id, product_id)', 'SKU ini sudah memiliki MO pada WIP Planning tersebut.',
     )
@@ -113,6 +116,14 @@ class MrpProduction(models.Model):
         if 'ya_wip_planning_id' in vals:
             raise UserError(_('Referensi WIP Planning pada MO terkunci.'))
         return super().write(vals)
+
+    @api.depends('ya_wip_planning_id.confirmed_materials', 'product_id')
+    def _compute_ya_wip_planned_qty(self):
+        for order in self:
+            rows = order.ya_wip_planning_id.confirmed_materials or []
+            order.ya_wip_planned_qty = next(
+                (row['qty_make'] for row in rows if row['product_id'] == order.product_id.id), 0,
+            )
 
     def _check_wip_manufacturing_snapshot(self):
         for order in self.filtered('ya_wip_planning_id'):
@@ -128,9 +139,14 @@ class MrpProduction(models.Model):
                 or order.picking_type_id.id != expected['picking_type_id']
                 or order.location_src_id.id != expected['location_src_id']
                 or order.location_dest_id.id != expected['location_dest_id']
-                or float_compare(order.product_qty, expected['product_qty'], precision_digits=7)
             ):
-                raise UserError(_('Qty, BoM atau lokasi MO berbeda dari WIP Planning Confirmed.'))
+                raise UserError(_('BoM, satuan, operasi, atau lokasi MO berbeda dari WIP Planning Confirmed.'))
+            if float_compare(order.product_qty, expected['product_qty'], precision_digits=7):
+                raise UserError(_(
+                    'Qty Rencana WIP harus %(planned)s %(unit)s. Kembalikan Qty Rencana ke jumlah itu, '
+                    'klik Confirm, lalu isi Qty Hasil Aktual.',
+                    planned=expected['product_qty'], unit=order.product_uom_id.display_name,
+                ))
 
             order._check_wip_planned_components(row)
 
