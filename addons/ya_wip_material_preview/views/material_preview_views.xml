@@ -30,6 +30,9 @@
         </field>
         <div class="text-muted">Pratinjau memakai stok fisik yang belum direservasi saat dibuka. Bahan belum dialokasikan.</div>
         <footer>
+          <button name="action_issue_wip_transfer" type="object" string="Buka / Buat Internal Transfer"
+                  class="btn-primary" groups="stock.group_stock_user"
+                  confirm="Buka transfer yang sudah ada atau buat baru jika semua bahan tersedia penuh?"/>
           <button string="Tutup" special="cancel" class="btn-secondary"/>
         </footer>
       </form>

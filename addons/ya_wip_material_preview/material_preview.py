@@ -1,7 +1,8 @@
 from collections import defaultdict
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
+from odoo.tools import float_compare
 
 
 class WipPlanning(models.Model):
@@ -25,6 +26,24 @@ class WipPlanning(models.Model):
                 or kitchen_stock.company_id != company):
             raise UserError(_('Periksa lokasi stok CDC dan dapur di perusahaan ini.'))
 
+        preview = self.env['ya.wip.material.preview'].create({
+            'planning_id': self.id,
+            'source_location_id': cdc.lot_stock_id.id,
+            'line_ids': [fields.Command.create(values) for values in self._wip_material_quantities()],
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Material Requirement WIP'),
+            'res_model': preview._name,
+            'res_id': preview.id,
+            'views': [(self.env.ref('ya_wip_material_preview.view_material_preview_form').id, 'form')],
+            'target': 'new',
+        }
+
+    def _wip_material_quantities(self):
+        self.ensure_one()
+        company = self.company_id
+        kitchen_stock = self.warehouse_id.lot_stock_id
         totals = defaultdict(lambda: defaultdict(float))
         for wip in self.confirmed_materials:
             for material in wip['materials']:
@@ -58,7 +77,7 @@ class WipPlanning(models.Model):
             shortage = demand['shortage']
             available = free_stock.get(product_id, 0.0)
             from_kitchen = min(shortage, available)
-            lines.append(fields.Command.create({
+            lines.append({
                 'product_id': product_id,
                 'uom_id': uom_id,
                 'full_qty': full,
@@ -66,20 +85,8 @@ class WipPlanning(models.Model):
                 'kitchen_stock_qty': available,
                 'kitchen_qty': from_kitchen,
                 'cdc_qty': full + (shortage - from_kitchen),
-            }))
-        preview = self.env['ya.wip.material.preview'].create({
-            'planning_id': self.id,
-            'source_location_id': cdc.lot_stock_id.id,
-            'line_ids': lines,
-        })
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Material Requirement WIP'),
-            'res_model': preview._name,
-            'res_id': preview.id,
-            'views': [(self.env.ref('ya_wip_material_preview.view_material_preview_form').id, 'form')],
-            'target': 'new',
-        }
+            })
+        return lines
 
 
 class WipMaterialPreview(models.TransientModel):
@@ -120,6 +127,108 @@ class WipMaterialPreview(models.TransientModel):
         if set(vals) - {'source_location_id'}:
             raise UserError(_('Hanya Lokasi Sumber yang dapat diubah.'))
         return super().write(vals)
+
+    def action_issue_wip_transfer(self):
+        self.ensure_one()
+        self.check_access('read')
+        if not self.env.user.has_group('stock.group_stock_user'):
+            raise AccessError(_('Gunakan akun dengan akses Inventory untuk membuat transfer.'))
+
+        planning = self.planning_id
+        planning.check_access('read')
+        if planning.state != 'confirmed' or not planning.confirmed_materials:
+            raise UserError(_('Gunakan WIP Planning Confirmed yang memiliki kebutuhan bahan.'))
+
+        Picking = self.env['stock.picking'].with_company(planning.company_id)
+        existing = Picking.search([('ya_wip_planning_id', '=', planning.id)], limit=1)
+        if existing:
+            return self._wip_transfer_action(existing)
+
+        self._check_source_location()
+        source = self.source_location_id
+        destination = planning.warehouse_id.lot_stock_id
+        warehouse = self.env['stock.warehouse'].search([
+            ('company_id', '=', planning.company_id.id), ('lot_stock_id', '=', source.id),
+        ], limit=2)
+        if (
+            len(warehouse) != 1
+            or warehouse.int_type_id.code != 'internal'
+            or not destination.active or destination.usage != 'internal'
+            or destination.company_id != planning.company_id
+            or source._child_of(destination) or destination._child_of(source)
+        ):
+            raise UserError(_('Periksa jenis Internal Transfer dan lokasi Stock sumber atau tujuan.'))
+
+        quantities = planning._wip_material_quantities()
+        preview_qty = {line.product_id.id: line.cdc_qty for line in self.line_ids}
+        if set(preview_qty) != {row['product_id'] for row in quantities} or any(
+            float_compare(preview_qty[row['product_id']], row['cdc_qty'], precision_digits=7)
+            for row in quantities
+        ):
+            raise UserError(_('Kebutuhan transfer berubah. Buka ulang Material Requirement untuk melihat Qty terbaru.'))
+
+        moves = []
+        materials = {}
+        for row in quantities:
+            raw_qty = row['cdc_qty']
+            qty = round(raw_qty)
+            product = self.env['product.product'].browse(row['product_id'])
+            if float_compare(raw_qty, qty, precision_digits=7):
+                raise UserError(_('Qty transfer harus bulat dalam satuan stok. Periksa bahan: %s', product.display_name))
+            if qty == 0:
+                continue
+            if not product.active or not product.is_storable:
+                raise UserError(_('Bahan harus berupa produk stok aktif: %s', product.display_name))
+            uom = product.uom_id
+            if float_compare(qty, uom.round(qty), precision_digits=7):
+                raise UserError(_('Qty transfer tidak sesuai kelipatan satuan stok: %s', product.display_name))
+            materials[str(product.id)] = [uom.id, qty]
+            moves.append(fields.Command.create({
+                'product_id': product.id,
+                'product_uom': uom.id,
+                'product_uom_qty': qty,
+                'location_id': source.id,
+                'location_dest_id': destination.id,
+                'company_id': planning.company_id.id,
+                'procure_method': 'make_to_stock',
+            }))
+
+        if not moves:
+            raise UserError(_('Semua Qty Minta ke Sumber adalah 0. Internal Transfer tidak diperlukan.'))
+
+        # The unique planning reference prevents a concurrent second issue.
+        # An incomplete native reservation rolls back both the picking and its reservations.
+        with self.env.cr.savepoint():
+            picking = Picking.create({
+                'ya_wip_planning_id': planning.id,
+                'ya_wip_request': {
+                    'source_id': source.id,
+                    'destination_id': destination.id,
+                    'materials': materials,
+                },
+                'origin': planning.name,
+                'company_id': planning.company_id.id,
+                'picking_type_id': warehouse.int_type_id.id,
+                'location_id': source.id,
+                'location_dest_id': destination.id,
+                'move_type': 'one',
+                'move_ids': moves,
+            })
+            picking.move_ids._action_confirm(merge=False, create_proc=False)
+            picking.action_assign()
+            picking._check_wip_requested_quantities()
+            picking._check_wip_source_commitments()
+        return self._wip_transfer_action(picking)
+
+    def _wip_transfer_action(self, picking):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Internal Transfer WIP'),
+            'res_model': 'stock.picking',
+            'res_id': picking.id,
+            'views': [(False, 'form')],
+            'target': 'current',
+        }
 
     line_ids = fields.One2many('ya.wip.material.preview.line', 'preview_id', readonly=True, string='Bahan')
 
