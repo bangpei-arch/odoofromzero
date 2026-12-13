@@ -25,8 +25,17 @@ for file in __manifest__.py models/maximum_stock.py views/wip_maximum_stock_view
     git show "1a9cbecaae39a88fffee20d4f8b16276fd5ca37f:addons/ya_wip_management/$file" | sudo cmp -s - "$ACTIVE/ya_wip_management/$file" || fail "Protected WIP config file differs: $file"
 done
 [[ -z "$(sql "SELECT name FROM ir_module_module WHERE state IN ('to install','to upgrade','to remove')")" ]] || fail "Pending module changes"
-[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.4" ]] || fail "Expected installed WIP Planning 19.0.1.0.4"
-BASELINE=acd0b033849d9ba9922b036c4904c4fe301246ab
+case "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" in
+  installed:19.0.1.0.4)
+    BASELINE=acd0b033849d9ba9922b036c4904c4fe301246ab
+    PROJECTION="(to_jsonb(t) - 'confirmed_at' - 'confirmed_by_id' - 'confirmed_materials')"
+    ;;
+  installed:19.0.1.0.5)
+    BASELINE=8e1ca6d985230941337049f3b4f6bf2331ea4eed
+    PROJECTION="to_jsonb(t)"
+    ;;
+  *) fail "Expected installed WIP Planning 19.0.1.0.4 or 19.0.1.0.5" ;;
+esac
 CONFIGURED="$(sudo "$PY" - "$CONF" <<'PY'
 import configparser,sys
 cfg=configparser.RawConfigParser(strict=False)
@@ -87,7 +96,7 @@ sql "SELECT name || ':' || coalesce(latest_version,'') FROM ir_module_module WHE
 echo "DB_BACKUP_LISTABLE_PASS"
 sql "SELECT id,company_id,warehouse_id,product_id,uom_id,maximum_stock FROM ya_wip_maximum_stock ORDER BY id" > "$BACKUP/config-before.txt"
 for table in ya_wip_planning ya_wip_planning_line; do
-    sql "SELECT (to_jsonb(t) - 'confirmed_at' - 'confirmed_by_id' - 'confirmed_materials')::text FROM $table t ORDER BY id" > "$BACKUP/$table-before.txt"
+    sql "SELECT $PROJECTION::text FROM $table t ORDER BY id" > "$BACKUP/$table-before.txt"
 done
 PHASE=install
 for file in __manifest__.py models/planning.py views/planning_views.xml; do
@@ -96,16 +105,18 @@ for file in __manifest__.py models/planning.py views/planning_views.xml; do
     sudo install -m 0644 -o odoo19 -g odoo19 "$STAGE/addons/$ADDON/$file" "$ACTIVE/$ADDON/$file"
 done
 sudo -u odoo19 "$PY" "$BIN" -c "$CONF" -d "$DB" -u "$ADDON" --stop-after-init --no-http --max-cron-threads=0
-[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.5" ]] || fail "Upgrade not confirmed"
+[[ "$(sql "SELECT state || ':' || latest_version FROM ir_module_module WHERE name='$ADDON'")" == "installed:19.0.1.0.6" ]] || fail "Upgrade not confirmed"
 sql "SELECT name || ':' || coalesce(latest_version,'') FROM ir_module_module WHERE state='installed' AND name<>'$ADDON' ORDER BY name" > "$BACKUP/installed-after.txt"
 cmp "$BACKUP/installed-before.txt" "$BACKUP/installed-after.txt" || fail "Existing installed module list/version changed"
 sql "SELECT id,company_id,warehouse_id,product_id,uom_id,maximum_stock FROM ya_wip_maximum_stock ORDER BY id" > "$BACKUP/config-after.txt"
 cmp "$BACKUP/config-before.txt" "$BACKUP/config-after.txt" || fail "Existing WIP config changed"
 for table in ya_wip_planning ya_wip_planning_line; do
-    sql "SELECT (to_jsonb(t) - 'confirmed_at' - 'confirmed_by_id' - 'confirmed_materials')::text FROM $table t ORDER BY id" > "$BACKUP/$table-after.txt"
+    sql "SELECT $PROJECTION::text FROM $table t ORDER BY id" > "$BACKUP/$table-after.txt"
     cmp "$BACKUP/$table-before.txt" "$BACKUP/$table-after.txt" || fail "Existing planning changed"
 done
-[[ "$(sql "SELECT count(*) FROM ya_wip_planning WHERE state<>'draft' OR confirmed_at IS NOT NULL OR confirmed_by_id IS NOT NULL")" == 0 ]] || fail "Existing drafts unexpectedly confirmed"
+if [[ "$BASELINE" == acd0b033849d9ba9922b036c4904c4fe301246ab ]]; then
+    [[ "$(sql "SELECT count(*) FROM ya_wip_planning WHERE state<>'draft' OR confirmed_at IS NOT NULL OR confirmed_by_id IS NOT NULL")" == 0 ]] || fail "Existing drafts unexpectedly confirmed"
+fi
 echo "DEV_WIP_CONFIRM_UPGRADE_PASS"
 PHASE=qa
 sudo -u odoo19 env YA_WIP_CONFIRM_ROLLBACK=YES "$PY" "$BIN" shell -c "$CONF" -d "$DB" --no-http < "$STAGE/script/test_wip_planning_confirm_rollback_ya.py"

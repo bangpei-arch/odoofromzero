@@ -342,9 +342,16 @@ class WipPlanning(models.Model):
                 "materials": [{"product_id": pid, "uom_id": uid, "gross_qty": qty}
                               for (pid, uid), qty in sorted(totals.items())],
             })
-        self.with_context(_ya_wip_confirm=_CONFIRM_TOKEN).write({
-            "state": "confirmed", "confirmed_at": fields.Datetime.now(),
-            "confirmed_by_id": self.env.uid, "confirmed_materials": evidence})
+        # All validations and gross BoM evidence are complete. Remove only
+        # unselected template rows while still draft, then lock atomically.
+        # Keep the existing parent draft fence and internal deletion guard.
+        with self.env.cr.savepoint():
+            unselected = self.line_ids.filtered(lambda l: l.recipe_count == 0)
+            if unselected:
+                unselected.with_context(_ya_wip_draft_load=_LOAD_TOKEN).unlink()
+            self.with_context(_ya_wip_confirm=_CONFIRM_TOKEN).write({
+                "state": "confirmed", "confirmed_at": fields.Datetime.now(),
+                "confirmed_by_id": self.env.uid, "confirmed_materials": evidence})
         return True
 
     def unlink(self):

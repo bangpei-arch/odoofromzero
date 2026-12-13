@@ -39,23 +39,40 @@ try:
     configs=E.env["ya.wip.maximum.stock"].search([
         ("company_id","=",company.id),("maximum_stock",">",0)]).filtered(lambda c:c.status=="ready")
     assert configs, "No valid positive max"
-    plan=E.create({"warehouse_id":configs[0].warehouse_id.id,
+    # Prefer an actual kitchen with enough configured SKU for zero-row QA.
+    kitchen=max(configs.warehouse_id, key=lambda wh:len(configs.filtered(lambda c:c.warehouse_id==wh)))
+    plan=E.create({"warehouse_id":kitchen.id,
                    "production_date":fields.Date.context_today(E)})
     reject(plan.action_confirm)
     plan.action_load_data()
+    template_ids=set(plan.line_ids.ids)
     reject(plan.action_confirm)
+    assert set(plan.line_ids.ids)==template_ids
     line=plan.line_ids[0]
     line.write({"recipe_count":1})
     reject(plan.action_confirm)
+    assert set(plan.line_ids.ids)==template_ids and plan.state=="draft"
     line.write({"material_method":"full"})
     other=(plan.line_ids-line)[:1]
-    if other:
+    if other and len(plan.line_ids)>=3:
         other.write({"recipe_count":1,"material_method":"shortage"})
+    zero=plan.line_ids.filtered(lambda l:l.recipe_count==0)
+    if zero:
+        zero[0].write({"material_method":"shortage"})  # method alone does not select SKU
+    zero_ids=zero.ids
     selected=plan.line_ids.filtered(lambda l:l.recipe_count>0)
     expected={l.id:(l.recipe_count,l.qty_make,l.material_method) for l in selected}
     reject(lambda:plan.write({"state":"confirmed"}))
     plan.action_confirm()
     assert plan.state=="confirmed" and plan.confirmed_by_id==actor and plan.confirmed_at
+    assert set(plan.line_ids.ids)==set(expected)
+    assert all(l.recipe_count>0 for l in plan.line_ids)
+    assert plan.line_count==plan.selected_count==len(expected)
+    assert not E.env["ya.wip.planning.line"].browse(zero_ids).exists()
+    if zero_ids:
+        print("WIP_CONFIRM_ZERO_ROWS_DELETED_PASS:",len(zero_ids))
+    else:
+        print("WIP_CONFIRM_ZERO_ROWS_DELETED: NOT EXERCISED (ONE ELIGIBLE ROW)")
     evidence=plan.confirmed_materials
     assert {r["planning_line_id"] for r in evidence}==set(expected)
     for row in evidence:

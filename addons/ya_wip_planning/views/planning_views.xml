@@ -27,7 +27,7 @@
                   confirm="Reload template akan mengembalikan semua Jumlah Resep ke 0 dan mengosongkan Metode Material pada draft ini. Lanjut?"/>
           <button name="action_confirm" type="object" string="Confirm"
                   class="btn-primary" invisible="state != 'draft' or not snapshot_at"
-                  confirm="Confirm akan mengunci dokumen secara permanen. Lanjut?"/>
+                  confirm="Confirm akan menghapus baris Qty Buat 0 dan mengunci dokumen secara permanen. Lanjut?"/>
           <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
         </header>
         <sheet>
@@ -65,7 +65,7 @@
             </list>
           </field>
           <field name="review_note" readonly="1" invisible="not review_note"/>
-          <div class="text-muted">Isi Jumlah Resep hanya untuk SKU yang akan dibuat. Kosong / 0 = tidak diproduksi. Qty Buat otomatis. Stok adalah referensi. Qty Buat tidak boleh melebihi Max per SKU. Baris kuning: Qty Buat lama melebihi Max, koreksi atau reload. Pilih Metode Material untuk SKU yang akan dibuat. Confirm mengunci planning dan membekukan kebutuhan bruto BoM. Material Requirement adalah tahap berikutnya; belum menerbitkan MO atau transfer.</div>
+          <div class="text-muted">Isi Jumlah Resep hanya untuk SKU yang akan dibuat. Kosong / 0 = tidak diproduksi. Qty Buat otomatis. Stok adalah referensi. Qty Buat tidak boleh melebihi Max per SKU. Baris kuning: Qty Buat lama melebihi Max, koreksi atau reload. Pilih Metode Material untuk SKU yang akan dibuat. Confirm menghapus baris Qty Buat 0, mengunci planning dan membekukan kebutuhan bruto BoM. Material Requirement adalah tahap berikutnya; belum menerbitkan MO atau transfer.</div>
         </sheet>
       </form>
     </field>
