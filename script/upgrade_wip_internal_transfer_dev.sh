@@ -37,6 +37,10 @@ case "$baseline" in
         baseline_commit=74aea3081d058391f48ed815dc8382ad92737500
         previous_files+=(stock_picking.py)
         ;;
+    "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.3}")
+        baseline_commit=b6e94c7390894531cdcfdbeb3ae28b1edb464580
+        previous_files+=(stock_picking.py)
+        ;;
     *)
         printf 'STOP: versi atau status modul DEV berbeda.\n%s\n' "$baseline" >&2
         exit 2
@@ -67,7 +71,7 @@ sudo -u odoo19 /opt/odoo19/venv/bin/python3 /opt/odoo19/odoo/odoo-bin \
     -c /etc/odoo19.conf -d "$database" -u "$addon" --stop-after-init --no-http
 
 installed=$(module_versions)
-[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.3}" ]]
+[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.4}" ]]
 sudo systemctl start odoo19
 trap - EXIT
 systemctl is-active odoo19

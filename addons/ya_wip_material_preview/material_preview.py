@@ -200,7 +200,7 @@ class WipMaterialPreview(models.TransientModel):
             raise UserError(_('Semua Qty Minta ke Sumber adalah 0. Internal Transfer tidak diperlukan.'))
 
         # The unique planning reference prevents a concurrent second issue.
-        # An incomplete native reservation rolls back both the picking and its reservations.
+        # Confirm the request in the standard stock queue even when stock is short.
         with self.env.cr.savepoint():
             picking = Picking.create({
                 'ya_wip_planning_id': planning.id,
@@ -218,9 +218,6 @@ class WipMaterialPreview(models.TransientModel):
                 'move_ids': moves,
             })
             picking.move_ids._action_confirm(merge=False, create_proc=False)
-            picking.action_assign()
-            picking._check_wip_requested_quantities()
-            picking._check_wip_source_commitments()
         return self._wip_transfer_action(picking)
 
     def _wip_transfer_origin(self, source_warehouse, planning):

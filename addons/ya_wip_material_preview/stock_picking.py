@@ -21,34 +21,37 @@ class StockPicking(models.Model):
             raise UserError(_('Referensi dan permintaan transfer WIP terkunci.'))
         return super().write(vals)
 
-    def _check_wip_source_commitments(self):
+    def _check_wip_physical_stock(self):
         self.ensure_one()
-        products = self.move_ids.product_id
-        source_domain = [
+        demand = defaultdict(float)
+        lines = self.move_line_ids.filtered(lambda line: line.picked and line.quantity > 0)
+        for line in lines:
+            key = (line.product_id.id, line.location_id.id, line.lot_id.id, line.package_id.id)
+            demand[key] += line.product_uom_id._compute_quantity(
+                line.quantity, line.product_id.uom_id, round=False,
+            )
+
+        # A manual Qty edit can appear fully picked without enough physical stock.
+        # Check the same locations, lots and packages used by the actual move lines.
+        quants = self.env['stock.quant']._read_group([
             ('company_id', '=', self.company_id.id),
-            ('location_id', 'child_of', self.location_id.id),
-            ('product_id', 'in', products.ids),
-        ]
-        stock = self.env['stock.quant']._read_group(
-            source_domain + [('location_id.usage', '=', 'internal'), ('owner_id', '=', False)],
-            ['product_id'], ['quantity:sum', 'reserved_quantity:sum'],
-        )
-        remaining = {product.id: quantity - reserved for product, quantity, reserved in stock}
-        committed = defaultdict(float)
-        pending = self.env['stock.move'].search(source_domain + [
-            ('id', 'not in', self.move_ids.ids),
-            ('state', 'in', ('waiting', 'confirmed', 'partially_available', 'assigned')),
-        ])
-        for move in pending:
-            reserved = move.product_uom._compute_quantity(move.quantity, move.product_id.uom_id, round=False)
-            committed[move.product_id.id] += max(0.0, move.product_qty - reserved)
-        blocked = products.filtered(lambda product: float_compare(
-            remaining.get(product.id, 0.0), committed[product.id], precision_digits=7,
-        ) < 0)
+            ('owner_id', '=', False),
+            ('product_id', 'in', lines.product_id.ids),
+            ('location_id', 'in', lines.location_id.ids),
+        ], ['product_id', 'location_id', 'lot_id', 'package_id'], ['quantity:sum'])
+        stock = {
+            (product.id, location.id, lot.id, package.id): quantity
+            for product, location, lot, package, quantity in quants
+        }
+        blocked = {
+            key[0] for key, quantity in demand.items()
+            if float_compare(stock.get(key, 0.0), quantity, precision_digits=7) < 0
+        }
         if blocked:
+            products = lines.product_id.filtered(lambda product: product.id in blocked)
             raise UserError(_(
-                'Stok sumber masih dibutuhkan untuk transfer atau produksi yang sudah menunggu: %s',
-                ', '.join(blocked.mapped('display_name')),
+                'Stok fisik sumber belum cukup untuk mengirim semua bahan WIP. Periksa: %s',
+                ', '.join(products.mapped('display_name')),
             ))
 
     def _check_wip_requested_quantities(self, require_picked=False):
@@ -99,6 +102,8 @@ class StockPicking(models.Model):
 
     def _action_done(self):
         self._check_wip_requested_quantities(require_picked=True)
+        for picking in self.filtered('ya_wip_planning_id'):
+            picking._check_wip_physical_stock()
         return super()._action_done()
 
 
