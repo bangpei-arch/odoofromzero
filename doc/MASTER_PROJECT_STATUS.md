@@ -123,10 +123,13 @@ Targeted Maximum Stock audit **PASS** (13 Dec DEV, read-only): 118 WIP Dapur act
 
 Latest actual DEV version verification (2026-Dec-13, Feri PostgreSQL output): ya_wip_planning installed 19.0.1.0.6, ya_wip_management installed 19.0.1.0.2. This supersedes earlier .4 installed-version status. Do not run install/upgrade again. Owner reports 'comfirmed sudah ok' 13 Dec: accept Confirmed GUI by owner report and freeze planning UX; no reinstall, upgrade or repeat accepted GUI test. Focused rollback terminal markers not supplied; no independent full functional QA claim. Next scope Material Requirement WIP based solely on confirmed gross evidence and per-SKU Full/Shortage. Proposed single consolidated row per material in native stock UoM, gross Full plus gross Shortage minus eligible kitchen stock applied only once to Shortage. Header source planning/date/kitchen/CDC source. Native actual stock and outstanding commitments checked before issue, no duplicate deduction or double issue. Exact location, eligibility of free stock vs outstanding commitments, MR document/issue and readiness policy not yet approved or implemented. See §25. No MR/MO issuance yet.
 
+
+Material Requirement WIP preview **SOURCE READY** (20edb686fd4b413c493846affdcf0e4a088ef080). Owner confirmed consolidation of Full and Shortage in one row per material. Isolated `ya_wip_material_preview` adds a button on Confirmed via view inheritance; existing addon versions and confirmed evidence preserved. Preview reads physical stock less native reservations in the same-company internal kitchen Stock subtree, excluding owner-assigned stock, and shows how much that snapshot could cover for Shortage. This estimate does not account for unreserved commitments and must not be used to issue a transfer. DEV/GUI pending; see active checkpoint §26.
+
 ## 8. Remaining business scope and QA backlog (not a new approved ordering)
 | Area | Status / outstanding |
 |---|---|
-| WIP Management | ACTIVE, Maximum Stock DEV PASS / revised GUI accepted; WIP Planning draft source ready, DEV QA pending; issuance and remaining WIP workflows not built. |
+| WIP Management | ACTIVE, Maximum Stock and WIP Planning Confirmed accepted in GUI; Material Requirement preview source ready, DEV/GUI pending; issuance and remaining WIP workflows not built. |
 | Consignment / Konsinyasi | Master category/warehouse known; dedicated receipt/stock ownership/settlement/accounting and allocation workflow not completed; not MO by default. |
 | POS & toko retail | Product flags/native POS available, operational flows/testing deferred; sales, payment, stock and accounting reconciliation need validation. |
 | Retur / rusak / stock discrepancy | Native mechanisms and partial receipt differences exist; exception/reconciliation, roles, correction evidence and remaining transit must be finalized. Damaged goods separated and scrapped per approved policy, not ordinary return. |
@@ -137,7 +140,7 @@ Latest actual DEV version verification (2026-Dec-13, Feri PostgreSQL output): ya
 | Final UAT & Go Live | Departmental acceptance, data migration, cutover/rollback, roles and reconciliation, production rollout still not certified. Existing parallel operational test described by owner (limited real transactions daily following same chain) does not prove all latest DEV changes on UAT. No fixed Go Live date. |
 Owner sets subsequent priorities. Do not interpret backlog as permission to implement all at once.
 
-## 9. Repository addon inventory (21 manifest directories on main)
+## 9. Repository addon inventory (22 manifest directories on main)
 A source folder is not proof of installed version or QA in a particular DB.
 | Addon | Function / evidence |
 |---|---|
@@ -161,6 +164,7 @@ A source folder is not proof of installed version or QA in a particular DB.
 | ya_capacity_reporting | Three reports live DEV v19.0.1.0.5 |
 | ya_wip_management | Maximum Stock configuration DEV install/rollback QA PASS; owner revised GUI OK, partial max entry reported |
 | ya_wip_planning | Manual template / Max cap / per-SKU material method installed DEV v19.0.1.0.4; confirmation lock and zero-row cleanup v19.0.1.0.6 DEV installed, owner Confirmed GUI accepted, focused QA markers unavailable, no issue workflow |
+| ya_wip_material_preview | Material Requirement WIP read-only consolidation preview; source ready, DEV/GUI pending |
 | ya_delivery_schedule | HOLD — broad universal design not authorized for install; final narrow origin patch elsewhere |
 Native Odoo/OCA modules are separate from these custom addons. Do not install all folders by default.
 
