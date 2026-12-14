@@ -45,3 +45,9 @@ Before GUI ZIP export, check the clone filestore using `script/prepare_uat02_fil
 ## Owner authorization — DEV clone only
 
 The owner authorized permanent transaction reset only for `uat-02` on `odoo19c` after the successful rollback rehearsal. Feri can run the prepared apply command on that clone. Execution, filestore verification and export/restore evidence are still pending. This authorization does not extend to other databases or hosts.
+
+## Permanent DEV-clone reset committed
+
+Feri reported `UAT02_PERMANENT_RESET_APPLIED` at revision `6f47ee4`. The production-style apply checks confirmed 88 transaction tables empty, retained rows checked across 616 tables, and 5,047 Product Value rows preserved. The post-commit query returned zero stock moves and zero journal moves. The reset targeted only `uat-02` on `odoo19c`. Do not repeat the permanent reset.
+
+Next run the DEV filestore preview for retained and unreferenced files before generating the clean GUI ZIP. No filestore runtime, ZIP export, internet restore, or internet UAT smoke test evidence has been received yet.
