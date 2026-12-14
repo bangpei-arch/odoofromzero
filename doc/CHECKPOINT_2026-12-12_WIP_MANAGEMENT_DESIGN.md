@@ -339,3 +339,10 @@ Local Python/shell syntax and focused format checks passed for both MO types and
 
 ## 60. 2026-Dec-14 WIB — Premix MO Source Document verified in DEV list
 Owner supplied two Manufacturing Orders list rows from Planning Premix. Both display `PREMIX/00002 / 2026-Dec-14` as Source Document. `PREMI/MO/00021` is SKU 10661 Premik Apem Pink Mini, 3 Resep. `PREMI/MO/00022` is SKU 10667 Premik BF, 3 Resep. Premix MO creation and date visibility are evidenced by owner report. Installed-version terminal marker, equivalent WIP MO row, Premix catalog count and live duplicate-demand coverage are not yet evidenced. Raw-material supply, manufacturing and transfer of Premix results to CDC have no new verification in this check.
+
+## 61. Premix return via Internal Transfer WIP
+Source c41fa1d09b2fc7179c963284e12bf18e566397d9, ya_wip_material_preview v19.0.1.0.12. Owner requested using the existing Internal Transfer WIP menu for the finished Premix return. Selecting PREMI as origin and CDC as destination adds active storable SKUs from the Premix category tree to the wizard. The wizard and server validate against the same route-based categories. The existing WIP Dapur eligibility and WIP reports are preserved.
+
+The wizard generates the existing native queued picking from PREMI/Stock to CDC/Stock with whole stock-unit quantities, picking list support and full-transfer checks. It reuses the source internal operation and existing no-push behavior. No automatic transfer is created when an MO finishes. CDC → PREMI raw materials remain in the existing standard Inventory workflow.
+
+Local syntax, route eligibility and view domain checks passed. DEV verification pending. Existing upgrade runner supports exact installed v19.0.1.0.1–v19.0.1.0.11 builds. Expected marker `DEV_PREMIX_INTERNAL_TRANSFER_UPDATED`. On DEV, create a return for a completed Premix MO with stock available in PREMI, verify the native picking, and confirm the resulting CDC stock movement.
