@@ -79,3 +79,7 @@ YA source differences are `ya_finished_packing_transfer`, `ya_packing_store_deli
 ## Audited DEV runtime bundle created
 
 Feri reported `UAT02_DEV_RUNTIME_BUNDLE_READY` on DEV revision `57881f0`. Archive: `/home/feri/uat02-dev-runtime.xYqhbs3V.tar.gz`. SHA-256: `a805bb9e936b753a341d85e45792dfaba321ab903fbd379b1718af9144100c3f`. This confirms successful code packaging and source verification against the DEV audit. Internet transfer/checksum verification and the target database/service scope check are pending. Keep the archive separate from the existing internet Odoo code until the deployment scope is known.
+
+## Internet checksum verified — stage separately from the shared service
+
+Feri reported `uat02-dev-runtime.xYqhbs3V.tar.gz: OK` on `erp-19632`. The PostgreSQL cluster lists `erp-yussyakmal`, `erp-yussyakmal-mrp-test-RO_SO`, and `uat-02`. Feri's config scan found no explicit db_name, dbfilter, or list_db setting in `/etc/odoo.conf`. The runtime for `uat-02` should therefore be staged under `/opt/odoo-uat02` independently of the existing `/opt/odoo` paths. Verify the staged CLI as the existing runtime user before attempting an isolated UAT registry check. Its final routing and service scope remain pending. No shared service configuration changes, restarts, or internet transaction tests have been reported.
