@@ -8,6 +8,10 @@ from odoo.tools import float_compare
 _MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 
 
+def format_production_date(date):
+    return f'{date.year:04d}-{_MONTHS[date.month - 1]}-{date.day:02d}'
+
+
 class WipPlanning(models.Model):
     _inherit = 'ya.wip.planning'
 
@@ -223,8 +227,7 @@ class WipMaterialPreview(models.TransientModel):
     def _wip_transfer_origin(self, source_warehouse, planning):
         reference = planning.name.removeprefix('WIP/')
         counter = f'{int(reference):02d}' if reference.isascii() and reference.isdecimal() else f'ID{planning.id}'
-        date = planning.production_date
-        date_label = f'{date.year:04d}-{_MONTHS[date.month - 1]}-{date.day:02d}'
+        date_label = format_production_date(planning.production_date)
         return f'WIP-{counter}-{source_warehouse.code}-{planning.warehouse_id.code}-{date_label}'
 
     def _wip_transfer_action(self, picking):

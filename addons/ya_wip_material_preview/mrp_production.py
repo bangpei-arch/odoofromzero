@@ -4,6 +4,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
+from .material_preview import format_production_date
+
 
 _WIP_RECIPE_TOKEN = object()
 
@@ -86,7 +88,7 @@ class WipPlanning(models.Model):
         return {
             'ya_wip_planning_id': self.id,
             'state': 'draft',
-            'origin': self.name,
+            'origin': f'{self.name} / {format_production_date(self.production_date)}',
             'company_id': self.company_id.id,
             'product_id': product.id,
             'product_qty': row['qty_make'],

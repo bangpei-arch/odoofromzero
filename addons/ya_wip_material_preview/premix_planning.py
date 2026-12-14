@@ -2,6 +2,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL, float_compare
 
+from .material_preview import format_production_date
 from .premix_supply import premix_projection, premix_recipes, warehouse_scope
 
 
@@ -169,6 +170,7 @@ class PremixPlanning(models.Model):
         selected = self.line_ids.filtered(lambda line: line.qty_make > 0)
         if not selected:
             raise UserError(_('Isi Qty Buat untuk minimal satu SKU Premix.'))
+        origin = f'{self.name} / {format_production_date(self.production_date)}'
         values = []
         for line in selected:
             operation = line.bom_id.picking_type_id
@@ -184,7 +186,7 @@ class PremixPlanning(models.Model):
             if any(product.categ_id.id in blocked_categories for product in ingredients):
                 raise UserError(_('BoM Premix memakai WIP Dapur atau Premix sebagai bahan: %s', line.product_id.display_name))
             values.append({
-                'ya_premix_planning_id': self.id, 'origin': self.name, 'state': 'draft',
+                'ya_premix_planning_id': self.id, 'origin': origin, 'state': 'draft',
                 'company_id': self.company_id.id, 'product_id': line.product_id.id,
                 'product_qty': line.qty_make, 'product_uom_id': line.uom_id.id, 'bom_id': line.bom_id.id,
                 'picking_type_id': operation.id, 'location_src_id': operation.default_location_src_id.id,
