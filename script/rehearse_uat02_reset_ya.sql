@@ -1,9 +1,14 @@
 \set ON_ERROR_STOP on
 \pset pager off
+\if :{?uat02_apply}
+\else
+\set uat02_apply off
+\endif
 BEGIN ISOLATION LEVEL REPEATABLE READ;
 SET LOCAL lock_timeout = '5s';
 
--- This file is a rehearsal. Closing the session on any error rolls it back.
+-- Rehearsal is the default. The DEV-only apply wrapper opts into commit.
+-- Closing the session on any error before commit rolls the transaction back.
 DO $guard$
 BEGIN
     IF current_database() <> 'uat-02' OR current_schema() <> 'public' THEN
@@ -17,6 +22,21 @@ BEGIN
     END IF;
 END;
 $guard$;
+
+\if :uat02_apply
+DO $baseline$
+BEGIN
+    IF (SELECT count(*) FROM public.stock_move) <> 1605
+       OR (SELECT count(*) FROM public.account_move) <> 11
+       OR (SELECT count(*) FROM public.product_value) <> 5047
+       OR (SELECT count(*) FROM public.ir_module_module WHERE state = 'installed') <> 117
+       OR EXISTS (SELECT 1 FROM public.ir_module_module WHERE state IN ('to install', 'to upgrade', 'to remove'))
+    THEN
+        RAISE EXCEPTION 'Clone baseline differs from the successful rehearsal; review before apply.';
+    END IF;
+END;
+$baseline$;
+\endif
 
 -- Delete children before their parents, including CASCADE links. Otherwise a parent
 -- delete could remove a child before its own RESTRICT references are cleared.
@@ -142,7 +162,7 @@ DELETE FROM public.mail_followers WHERE id IN (SELECT id FROM uat_reset_follower
 DELETE FROM public.mail_message WHERE id IN (SELECT id FROM uat_reset_messages);
 DELETE FROM public.ir_attachment WHERE id IN (SELECT id FROM uat_reset_attachments);
 
-\echo === TRANSACTION TABLE REHEARSAL ===
+\echo === TRANSACTION TABLE RESET CHECK ===
 -- Break only the reciprocal MO-to-packing-line link before both sets are removed.
 UPDATE public.mrp_production SET ya_packing_batch_line_id = NULL
 WHERE ya_packing_batch_line_id IS NOT NULL;
@@ -178,9 +198,16 @@ SELECT (SELECT count(*) FROM uat_reset_targets) AS emptied_transaction_tables,
        (SELECT count(*) FROM uat_reset_protect) AS checked_protected_tables,
        (SELECT count(*) FROM public.product_value) AS preserved_product_value_rows;
 
+\if :uat02_apply
+COMMIT;
+SELECT (SELECT count(*) FROM public.stock_move) AS stock_moves,
+       (SELECT count(*) FROM public.account_move) AS journal_moves;
+\echo UAT02_PERMANENT_RESET_APPLIED
+\else
 ROLLBACK;
 
 -- Evidence from outside the rehearsal transaction.
 SELECT (SELECT count(*) FROM public.stock_move) AS stock_moves_after_rollback,
        (SELECT count(*) FROM public.account_move) AS journal_moves_after_rollback;
 \echo UAT02_RESET_REHEARSAL_PASS_ROLLED_BACK
+\endif
