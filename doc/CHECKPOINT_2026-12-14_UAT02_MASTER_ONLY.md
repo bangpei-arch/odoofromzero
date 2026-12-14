@@ -89,3 +89,9 @@ Feri reported `uat02-dev-runtime.xYqhbs3V.tar.gz: OK` on `erp-19632`. The Postgr
 Feri extracted the verified runtime bundle into `/opt/odoo-uat02` and, using `/opt/odoo/venv/bin/python3` as `odoo`, got `Odoo Server 19.0`. This proves the staged CLI starts, not that it can load the restored registry or all 117 installed modules.
 
 Next run a one-off registry smoke limited to `uat-02`, using the staged addon paths, no HTTP, no cron, and no install or update flags. Odoo may perform its normal technical initialization while loading a registry. The verification queries then use a read-only transaction and check resolved addon paths, fully loaded modules, and zero core transaction rows. The shared internet service and routing are outside this smoke.
+
+## Internet staged registry PASS
+
+Feri reported `UAT02_REGISTRY_PASS: 117 modules, stock moves=0, quants=0, journal moves=0` on `erp-19632`. The smoke confirmed the full installed module set loaded, addon paths resolve under `/opt/odoo-uat02`, and manifest versions match the restored database. This is registry evidence. The log warned about missing not-null constraints on account journal reconcile mode and three purchasing discount fields. No schema repair was attempted.
+
+Next verify the staged runtime can serve the UAT-02 web login via a short-lived localhost-only service with exact database filter, database list disabled, and cron disabled. Verify the shared service and public routing separately before enabling team access. The current database-name guards still require review prior to Design B operational UAT.
