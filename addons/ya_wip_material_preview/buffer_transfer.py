@@ -13,7 +13,7 @@ class WipBufferTransfer(models.TransientModel):
     )
     source_warehouse_id = fields.Many2one('stock.warehouse', string='Gudang Asal', required=True)
     destination_warehouse_id = fields.Many2one('stock.warehouse', string='Gudang Tujuan', required=True)
-    wip_category_id = fields.Many2one('product.category', compute='_compute_wip_category')
+    transfer_category_ids = fields.Many2many('product.category', compute='_compute_transfer_categories')
     line_ids = fields.One2many('ya.wip.buffer.transfer.line', 'wizard_id', string='Produk WIP')
     picking_id = fields.Many2one('stock.picking', readonly=True)
 
@@ -24,8 +24,19 @@ class WipBufferTransfer(models.TransientModel):
             raise UserError(_('Kategori WIP Dapur harus tersedia tepat satu.'))
         return category
 
-    def _compute_wip_category(self):
-        self.wip_category_id = self._wip_category()
+    def _transfer_categories(self):
+        self.ensure_one()
+        categories = self._wip_category()
+        if self.source_warehouse_id.code == 'PREMI' and self.destination_warehouse_id.code == 'CDC':
+            premix = self.env['product.category'].search([('complete_name', '=', 'All / Premix')])
+            if len(premix) == 1:
+                categories |= premix
+        return categories
+
+    @api.depends('source_warehouse_id.code', 'destination_warehouse_id.code')
+    def _compute_transfer_categories(self):
+        for wizard in self:
+            wizard.transfer_category_ids = wizard._transfer_categories()
 
     def action_create_transfer(self):
         self.ensure_one()
@@ -60,12 +71,12 @@ class WipBufferTransfer(models.TransientModel):
 
         products = self.env['product.product'].search([
             ('id', 'in', self.line_ids.product_id.ids),
-            ('categ_id', 'child_of', self._wip_category().id),
+            ('categ_id', 'child_of', self._transfer_categories().ids),
             ('company_id', 'in', [False, self.company_id.id]),
             ('is_storable', '=', True),
         ])
         if not products or len(products) != len(self.line_ids):
-            raise UserError(_('Isi satu baris per SKU stok WIP Dapur yang aktif.'))
+            raise UserError(_('Isi satu baris per SKU stok aktif yang diizinkan untuk rute ini.'))
 
         request = {}
         moves = []
@@ -147,7 +158,6 @@ class WipBufferTransferLine(models.TransientModel):
 
     wizard_id = fields.Many2one('ya.wip.buffer.transfer', required=True, ondelete='cascade')
     company_id = fields.Many2one(related='wizard_id.company_id')
-    wip_category_id = fields.Many2one(related='wizard_id.wip_category_id')
-    product_id = fields.Many2one('product.product', string='Produk WIP', required=True)
+    product_id = fields.Many2one('product.product', string='Produk', required=True)
     uom_id = fields.Many2one(related='product_id.uom_id', string='UoM')
     quantity = fields.Integer(string='Qty', required=True)

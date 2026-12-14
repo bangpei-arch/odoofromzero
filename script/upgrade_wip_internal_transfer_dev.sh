@@ -72,6 +72,12 @@ case "$baseline" in
         previous_files+=(bom_accuracy_report.py views/bom_accuracy_report_views.xml)
         previous_files+=(premix_supply.py premix_planning.py views/premix_planning_views.xml)
         ;;
+    "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.11}")
+        baseline_commit=1950de597dcac705d43dc3e2aea2753062c1bb08
+        previous_files+=(stock_picking.py mrp_production.py buffer_transfer.py views/buffer_transfer_views.xml)
+        previous_files+=(bom_accuracy_report.py views/bom_accuracy_report_views.xml)
+        previous_files+=(premix_supply.py premix_planning.py views/premix_planning_views.xml)
+        ;;
     *)
         printf 'STOP: versi atau status modul DEV berbeda.\n%s\n' "$baseline" >&2
         exit 2
@@ -102,8 +108,8 @@ sudo -u odoo19 /opt/odoo19/venv/bin/python3 /opt/odoo19/odoo/odoo-bin \
     -c /etc/odoo19.conf -d "$database" -u "$addon" --stop-after-init --no-http
 
 installed=$(module_versions)
-[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.11}" ]]
+[[ $installed == "${expected/ya_wip_material_preview:installed:19.0.1.0.1/ya_wip_material_preview:installed:19.0.1.0.12}" ]]
 sudo systemctl start odoo19
 trap - EXIT
 systemctl is-active odoo19
-printf '%s\n' 'DEV_PLANNED_MO_ORIGIN_DATE_UPDATED; GUI verifikasi masih pending.'
+printf '%s\n' 'DEV_PREMIX_INTERNAL_TRANSFER_UPDATED; GUI verifikasi masih pending.'
