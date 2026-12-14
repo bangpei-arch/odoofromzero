@@ -3,6 +3,8 @@ from odoo.addons.ya_wip_management.models.maximum_stock import CATEGORY
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL, float_compare
 
+from .material_preview import format_production_date
+
 
 class WipBufferTransfer(models.TransientModel):
     _name = 'ya.wip.buffer.transfer'
@@ -24,19 +26,19 @@ class WipBufferTransfer(models.TransientModel):
             raise UserError(_('Kategori WIP Dapur harus tersedia tepat satu.'))
         return category
 
-    def _transfer_categories(self):
+    def _premix_transfer_category(self):
         self.ensure_one()
-        categories = self._wip_category()
+        categories = self.env['product.category']
         if self.source_warehouse_id.code == 'PREMI' and self.destination_warehouse_id.code == 'CDC':
-            premix = self.env['product.category'].search([('complete_name', '=', 'All / Premix')])
+            premix = categories.search([('complete_name', '=', 'All / Premix')])
             if len(premix) == 1:
-                categories |= premix
+                return premix
         return categories
 
     @api.depends('source_warehouse_id.code', 'destination_warehouse_id.code')
     def _compute_transfer_categories(self):
         for wizard in self:
-            wizard.transfer_category_ids = wizard._transfer_categories()
+            wizard.transfer_category_ids = wizard._wip_category() | wizard._premix_transfer_category()
 
     def action_create_transfer(self):
         self.ensure_one()
@@ -69,9 +71,11 @@ class WipBufferTransfer(models.TransientModel):
         ):
             raise UserError(_('Pilih dua gudang aktif dengan lokasi Stock berbeda di perusahaan yang sama.'))
 
+        premix_category = self._premix_transfer_category()
+        transfer_categories = self._wip_category() | premix_category
         products = self.env['product.product'].search([
             ('id', 'in', self.line_ids.product_id.ids),
-            ('categ_id', 'child_of', self._transfer_categories().ids),
+            ('categ_id', 'child_of', transfer_categories.ids),
             ('company_id', 'in', [False, self.company_id.id]),
             ('is_storable', '=', True),
         ])
@@ -97,11 +101,12 @@ class WipBufferTransfer(models.TransientModel):
                 'procure_method': 'make_to_stock',
             }))
 
+        origin = self._transfer_origin(products, premix_category)
         with self.env.cr.savepoint():
             picking = self.env['stock.picking'].with_company(self.company_id).create({
                 'ya_wip_buffer_transfer': True,
                 'ya_wip_request': {'source_id': source.id, 'destination_id': destination.id, 'materials': request},
-                'origin': f'WIP-{warehouse.code}-{destination_warehouse.code}',
+                'origin': origin,
                 'company_id': self.company_id.id,
                 'picking_type_id': operation.id,
                 'location_id': source.id,
@@ -112,6 +117,13 @@ class WipBufferTransfer(models.TransientModel):
             picking.move_ids._action_confirm(merge=False, create_proc=False)
             self.picking_id = picking
         return self._picking_action(picking)
+
+    def _transfer_origin(self, products, premix_category):
+        route = f'{self.source_warehouse_id.code}-{self.destination_warehouse_id.code}'
+        if premix_category and products.filtered_domain([('categ_id', 'child_of', premix_category.id)]):
+            transfer_date = format_production_date(fields.Date.context_today(self))
+            return f'PREMIX-{route}-{transfer_date}'
+        return f'WIP-{route}'
 
     def _picking_action(self, picking):
         return {
