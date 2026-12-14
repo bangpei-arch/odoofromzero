@@ -5,3 +5,5 @@ access_wip_buffer_transfer_user,WIP stock transfer,model_ya_wip_buffer_transfer,
 access_wip_buffer_transfer_line_user,WIP stock transfer line,model_ya_wip_buffer_transfer_line,stock.group_stock_user,1,1,1,1
 access_wip_bom_accuracy_period_user,WIP BoM report period,model_ya_wip_bom_accuracy_period,mrp.group_mrp_user,1,1,1,1
 access_wip_bom_accuracy_report_user,WIP BoM accuracy report,model_ya_wip_bom_accuracy_report,mrp.group_mrp_user,1,0,1,1
+access_ya_premix_planning_user,Planning Premix,model_ya_premix_planning,mrp.group_mrp_user,1,1,1,1
+access_ya_premix_planning_line_user,Planning Premix line,model_ya_premix_planning_line,mrp.group_mrp_user,1,1,1,1

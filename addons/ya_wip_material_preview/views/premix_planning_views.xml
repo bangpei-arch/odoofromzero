@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="seq_premix_planning" model="ir.sequence">
+    <field name="name">Planning Premix</field>
+    <field name="code">ya.premix.planning</field>
+    <field name="prefix">PREMIX/</field>
+    <field name="padding">5</field>
+    <field name="company_id" eval="False"/>
+  </record>
+  <record id="rule_premix_planning_company" model="ir.rule">
+    <field name="name">Planning Premix company</field>
+    <field name="model_id" ref="model_ya_premix_planning"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+  </record>
+  <record id="rule_premix_planning_line_company" model="ir.rule">
+    <field name="name">Planning Premix line company</field>
+    <field name="model_id" ref="model_ya_premix_planning_line"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+  </record>
+  <record id="view_premix_planning_list" model="ir.ui.view">
+    <field name="name">ya.premix.planning.list</field>
+    <field name="model">ya.premix.planning</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="production_date" options="{'numeric': True}"/>
+        <field name="template_count"/>
+        <field name="state"/>
+        <field name="company_id" groups="base.group_multi_company"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_premix_planning_form" model="ir.ui.view">
+    <field name="name">ya.premix.planning.form</field>
+    <field name="model">ya.premix.planning</field>
+    <field name="arch" type="xml">
+      <form string="Planning Premix" duplicate="false">
+        <header>
+          <button name="action_load_premix" type="object" string="Muat Data Premix"
+                  class="btn-primary" invisible="state != 'draft'"/>
+          <button name="action_confirm_premix" type="object" string="Confirm &amp; Buat MO Draft"
+                  class="btn-primary" invisible="state != 'draft' or not snapshot_at or not template_count"
+                  confirm="Confirm Qty Buat dan buat MO Premix dalam status Draft?"/>
+          <button name="action_open_premix_drafts" type="object" string="Buka MO Premix"
+                  invisible="state != 'confirmed'"/>
+          <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
+        </header>
+        <sheet>
+          <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+          <group>
+            <field name="company_id" invisible="1"/>
+            <field name="production_date" readonly="state != 'draft'" options="{'numeric': True}"/>
+            <field name="snapshot_at"/>
+            <field name="template_count"/>
+          </group>
+          <field name="review_note" nolabel="1" invisible="not review_note"/>
+          <field name="line_ids" nolabel="1" readonly="state != 'draft'">
+            <list editable="bottom" create="false" delete="false">
+              <field name="product_id" options="{'no_open': True}"/>
+              <field name="uom_id" options="{'no_open': True}"/>
+              <field name="bom_id" optional="hide" options="{'no_open': True}"/>
+              <field name="qty_demand" options="{'hide_trailing_zeros': True}"/>
+              <field name="qty_covered" optional="hide" options="{'hide_trailing_zeros': True}"/>
+              <field name="qty_cdc" options="{'hide_trailing_zeros': True}"/>
+              <field name="qty_premi" options="{'hide_trailing_zeros': True}"/>
+              <field name="qty_open_production" options="{'hide_trailing_zeros': True}"/>
+              <field name="qty_suggested"/>
+              <field name="qty_make"/>
+            </list>
+          </field>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="action_premix_planning" model="ir.actions.act_window">
+    <field name="name">Planning Premix</field>
+    <field name="res_model">ya.premix.planning</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="menu_premix_planning" name="Planning Premix" parent="ya_wip_management.menu_wip_management"
+            action="action_premix_planning" sequence="25" groups="mrp.group_mrp_user"/>
+</odoo>
