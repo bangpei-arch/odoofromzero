@@ -128,7 +128,7 @@ Material Requirement WIP preview **DEV INSTALLED; THREE GUI CORRECTIONS ACCEPTED
 
 ### UAT-02 preparation — whole ERP
 
-Owner confirmed a neutralized clone `uat-02` of DEV `erp-yussyakmal-mrp-test-RO_SO` is visible on `odoo19c`. Scope is all installed addons and existing YA ERP master/configuration with zero historical transactions, stock, reservations, and opening accounting balances. The initial read-only clone audit completed (117 installed addons, 704 public tables). The mixed data audit completed and confirmed all Product Value rows are product-linked. Rollback-only reset rehearsal is ready for the clone. Permanent reset is pending. See [UAT-02 checkpoint](CHECKPOINT_2026-12-14_UAT02_MASTER_ONLY.md).
+Owner confirmed a neutralized clone `uat-02` of DEV `erp-yussyakmal-mrp-test-RO_SO` is visible on `odoo19c`. Scope is all installed addons and existing YA ERP master/configuration with zero historical transactions, stock, reservations, and opening accounting balances. The initial read-only clone audit completed (117 installed addons, 704 public tables). The mixed data audit completed and confirmed all Product Value rows are product-linked. The first rollback-only rehearsal stopped at an accounting FK. The deletion order now includes cascade dependencies. Rehearsal rerun and permanent reset are pending. See [UAT-02 checkpoint](CHECKPOINT_2026-12-14_UAT02_MASTER_ONLY.md).
 
 ## 8. Remaining business scope and QA backlog (not a new approved ordering)
 | Area | Status / outstanding |

@@ -18,7 +18,8 @@ BEGIN
 END;
 $guard$;
 
--- Explicit whole-table targets in foreign-key deletion order for the audited clone.
+-- Delete children before their parents, including CASCADE links. Otherwise a parent
+-- delete could remove a child before its own RESTRICT references are cleared.
 CREATE TEMP TABLE uat_reset_targets (
     seq bigint PRIMARY KEY,
     table_name text UNIQUE NOT NULL
@@ -27,26 +28,26 @@ CREATE TEMP TABLE uat_reset_targets (
 INSERT INTO uat_reset_targets (seq, table_name)
 SELECT ordinality, name FROM unnest(ARRAY[
     'account_analytic_line', 'account_bank_statement', 'account_bank_statement_line', 'account_full_reconcile',
-    'account_move', 'account_move__account_payment', 'account_move_line_account_tax_rel', 'account_move_purchase_order_rel',
-    'account_partial_reconcile', 'account_payment', 'account_tax_pos_order_line_rel', 'account_tax_purchase_order_line_rel',
-    'account_tax_sale_order_line_rel', 'mrp_account_wip_accounting', 'mrp_account_wip_accounting_line', 'mrp_production_group',
-    'mrp_workorder', 'pos_order', 'pos_order_line', 'pos_pack_operation_lot',
-    'pos_payment', 'pos_session', 'purchase_order', 'purchase_order_line',
-    'purchase_order_stock_picking_rel', 'sale_order_line', 'sale_order_line_invoice_rel', 'stock_move',
-    'stock_move_line', 'stock_move_line_consume_rel', 'stock_package_history', 'stock_quant',
-    'stock_reference', 'stock_reference_move_rel', 'stock_reference_production_rel', 'stock_reference_purchase_rel',
-    'stock_reference_sale_rel', 'stock_scrap', 'stock_scrap_stock_scrap_reason_tag_rel', 'ya_cdc_pick_confirmation',
-    'ya_cdc_pick_confirmation_line', 'ya_consolidation_closing', 'ya_consolidation_slot_fence', 'ya_consolidation_timer_queue',
-    'ya_final_distribution_customer_rel', 'ya_final_distribution_dispatch_rel', 'ya_final_packing_distribution', 'ya_final_packing_review_line',
-    'ya_final_packing_supply_line', 'ya_material_requirement_snapshot_line', 'ya_mr_stage_decision', 'ya_package_ro_qty_audit',
-    'ya_packing_batch_allocation', 'ya_packing_batch_ya_store_ro_rel', 'ya_packing_package_component', 'ya_packing_qty_correction',
-    'ya_planning_revision_audit', 'ya_premix_planning_line', 'ya_premix_planning_lock', 'ya_receipt_unit_line',
-    'ya_sale_capacity_reservation', 'ya_scrap_batch_line', 'ya_store_receipt_difference', 'ya_store_ro_qty_audit',
-    'ya_wip_planning_line', 'account_move_line', 'sale_order', 'stock_picking',
+    'account_move__account_payment', 'account_move_line_account_tax_rel', 'account_move_purchase_order_rel', 'account_partial_reconcile',
+    'account_payment', 'account_tax_pos_order_line_rel', 'account_tax_purchase_order_line_rel', 'account_tax_sale_order_line_rel',
+    'mrp_account_wip_accounting', 'mrp_account_wip_accounting_line', 'mrp_production_group', 'mrp_workorder',
+    'pos_order_line', 'pos_pack_operation_lot', 'pos_payment', 'pos_order',
+    'pos_session', 'purchase_order_line', 'purchase_order_stock_picking_rel', 'sale_order_line_invoice_rel',
+    'sale_order_line', 'stock_move_line_consume_rel', 'stock_move_line', 'stock_package_history',
+    'stock_quant', 'stock_reference_move_rel', 'stock_reference_production_rel', 'stock_reference_purchase_rel',
+    'purchase_order', 'stock_reference_sale_rel', 'stock_reference', 'stock_scrap_stock_scrap_reason_tag_rel',
+    'stock_scrap', 'ya_cdc_pick_confirmation_line', 'ya_cdc_pick_confirmation', 'ya_consolidation_closing',
+    'ya_consolidation_slot_fence', 'ya_consolidation_timer_queue', 'ya_final_distribution_customer_rel', 'ya_final_distribution_dispatch_rel',
+    'ya_final_packing_distribution', 'ya_final_packing_review_line', 'ya_final_packing_supply_line', 'ya_material_requirement_snapshot_line',
+    'ya_mr_stage_decision', 'ya_package_ro_qty_audit', 'ya_packing_batch_allocation', 'ya_packing_batch_ya_store_ro_rel',
+    'ya_packing_package_component', 'ya_packing_qty_correction', 'ya_planning_revision_audit', 'ya_premix_planning_line',
+    'ya_premix_planning_lock', 'ya_receipt_unit_line', 'stock_move', 'ya_sale_capacity_reservation',
+    'ya_scrap_batch_line', 'ya_store_receipt_difference', 'ya_store_ro_qty_audit', 'ya_wip_planning_line',
+    'account_move_line', 'account_move', 'sale_order', 'stock_picking',
     'ya_final_packing_release', 'ya_package_store_ro_line', 'ya_packing_batch_line', 'ya_packing_package_demand',
-    'ya_scrap_batch', 'ya_store_ro', 'ya_store_ro_line', 'ya_final_packing_review',
-    'ya_package_store_ro', 'ya_production_planning', 'ya_sale_mo2_release_line', 'mrp_production',
-    'ya_production_planning_line', 'ya_sale_mo2_finalization', 'ya_packing_batch', 'mail_notification',
+    'ya_scrap_batch', 'ya_store_ro_line', 'ya_store_ro', 'ya_final_packing_review',
+    'ya_package_store_ro', 'ya_sale_mo2_release_line', 'mrp_production', 'ya_production_planning_line',
+    'ya_production_planning', 'ya_sale_mo2_finalization', 'ya_packing_batch', 'mail_notification',
     'mail_mail_res_partner_rel', 'mail_mail', 'ya_premix_planning', 'ya_wip_planning'
 ]::text[]) WITH ORDINALITY AS tables(name, ordinality);
 
