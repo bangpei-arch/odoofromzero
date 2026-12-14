@@ -362,3 +362,6 @@ Local syntax, menu wiring, access and report-domain checks passed. DEV verificat
 
 ## 65. 2026-Dec-14 WIB — Premix reports visible in DEV
 Owner confirmed that both Stok Premix and Riwayat Pergerakan Premix appear in DEV. This confirms report visibility. No individual stock balances or movement rows were supplied, so reconciliation against native quants, finished MO output and a Done PREMI → CDC return remains pending. No repeat upgrade or menu visibility check is needed.
+
+## 66. 2026-Dec-14 WIB — Premix reporting accepted as complete
+Owner accepted Stok Premix and Riwayat Pergerakan Premix as complete following the DEV visibility confirmation. Close the Premix reporting workstream with no further report testing scheduled. Acceptance is by owner confirmation. The evidence still consists of menu and report visibility; separate row-level reconciliation was not supplied. DEV posting and CDC receipt for the Premix return remain tracked separately.
