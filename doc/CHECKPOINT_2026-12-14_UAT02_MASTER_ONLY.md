@@ -55,3 +55,9 @@ Next run the DEV filestore preview for retained and unreferenced files before ge
 ## DEV filestore preview PASS
 
 Feri reported `UAT02_FILESTORE_REFERENCED=500`, `UAT02_FILESTORE_ORPHANS=8` and `UAT02_FILESTORE_PREVIEW_COMPLETE` on reset clone `uat-02`. The preview found no missing retained file and did not delete any file. Run the guarded native filestore cleanup only on this clone and verify `UAT02_FILESTORE_CLEAN` before making the GUI ZIP. Internet UAT remains untouched.
+
+## DEV filestore cleanup PASS — ready for GUI ZIP export
+
+Feri reported `UAT02_FILESTORE_CLEAN` on `odoo19c` for clone `uat-02`. The operation validated 500 referenced files and cleared the 8 unreferenced blobs found before collection. The clean clone is ready to be exported as a ZIP including filestore through the DEV Database Manager. Export has not been reported yet.
+
+Before any internet restore, identify the target Odoo service, configuration and active addon paths and compare native, OCA, and YA source versions with the 117-module DEV baseline. Restore to the isolated UAT-02 target only after matching code is available. Do not reinstall modules already installed in the restored database. Internet server runtime readiness and restore remain unverified.
