@@ -1,6 +1,7 @@
 from odoo import _, api, fields, models
 from odoo.addons.ya_wip_management.models.maximum_stock import CATEGORY
 from odoo.exceptions import AccessError, UserError
+from odoo.fields import Domain
 from odoo.tools import SQL, float_compare
 
 from .material_preview import format_production_date
@@ -28,12 +29,15 @@ class WipBufferTransfer(models.TransientModel):
 
     def _premix_transfer_category(self):
         self.ensure_one()
-        categories = self.env['product.category']
         if self.source_warehouse_id.code == 'PREMI' and self.destination_warehouse_id.code == 'CDC':
-            premix = categories.search([('complete_name', '=', 'All / Premix')])
-            if len(premix) == 1:
-                return premix
-        return categories
+            return self._premix_category()
+        return self.env['product.category']
+
+    @api.model
+    def _premix_category(self):
+        categories = self.env['product.category']
+        premix = categories.search([('complete_name', '=', 'All / Premix')])
+        return premix if len(premix) == 1 else categories
 
     @api.depends('source_warehouse_id.code', 'destination_warehouse_id.code')
     def _compute_transfer_categories(self):
@@ -152,6 +156,57 @@ class WipBufferTransfer(models.TransientModel):
             domain = category_domain + [('state', '=', 'done')]
         else:
             raise UserError(_('Laporan WIP tidak dikenal.'))
+        return self._stock_report_action(name, model, view, search_view, domain)
+
+    @api.model
+    def action_premix_report(self, report):
+        if not self.env.user.has_group('stock.group_stock_user'):
+            raise AccessError(_('Gunakan akses Inventory untuk membuka laporan Premix.'))
+        premix = self._premix_category()
+        if not premix:
+            raise UserError(_('Kategori Premix harus tersedia tepat satu.'))
+
+        company = self.env.company
+        warehouses = self.env['stock.warehouse'].search([
+            ('company_id', '=', company.id), ('code', 'in', ['PREMI', 'CDC']),
+        ])
+        stock_locations = {warehouse.code: warehouse.lot_stock_id for warehouse in warehouses}
+        premi_stock = stock_locations.get('PREMI')
+        cdc_stock = stock_locations.get('CDC')
+        if not premi_stock or not cdc_stock or premi_stock == cdc_stock:
+            raise UserError(_('Periksa lokasi Stock CDC dan PREMI pada perusahaan aktif.'))
+
+        domain = Domain([
+            ('company_id', '=', company.id), ('product_id.categ_id', 'child_of', premix.id),
+        ])
+        if report == 'stock':
+            domain &= Domain([
+                ('location_id', 'child_of', [premi_stock.id, cdc_stock.id]),
+                ('location_id.usage', '=', 'internal'), ('owner_id', '=', False), ('quantity', '!=', 0),
+            ])
+            return self._stock_report_action(
+                _('Stok Premix'), 'stock.quant', 'view_wip_report_stock', 'stock.quant_search_view', list(domain),
+            )
+        if report != 'moves':
+            raise UserError(_('Laporan Premix tidak dikenal.'))
+
+        production_receipt = Domain([
+            ('location_id.usage', '=', 'production'),
+            ('location_dest_id', 'child_of', premi_stock.id),
+            ('move_id.production_id', '!=', False),
+        ])
+        transfer_to_cdc = Domain([
+            ('location_id', 'child_of', premi_stock.id),
+            ('location_dest_id', 'child_of', cdc_stock.id),
+            ('picking_id.picking_type_id.code', '=', 'internal'),
+        ])
+        domain &= Domain('state', '=', 'done') & (production_receipt | transfer_to_cdc)
+        return self._stock_report_action(
+            _('Riwayat Pergerakan Premix'), 'stock.move.line', 'view_wip_report_moves',
+            'stock.stock_move_line_view_search', list(domain),
+        )
+
+    def _stock_report_action(self, name, model, view, search_view, domain):
         search = self.env.ref(search_view)
         return {
             'type': 'ir.actions.act_window',

@@ -95,4 +95,23 @@
             action="action_wip_stock_report" sequence="10" groups="stock.group_stock_user"/>
   <menuitem id="menu_wip_move_report" name="Riwayat Pergerakan WIP" parent="menu_wip_reports"
             action="action_wip_move_report" sequence="20" groups="stock.group_stock_user"/>
+
+  <record id="action_premix_stock_report" model="ir.actions.server">
+    <field name="name">Stok Premix</field>
+    <field name="model_id" ref="model_ya_wip_buffer_transfer"/>
+    <field name="state">code</field>
+    <field name="code">action = model.action_premix_report('stock')</field>
+  </record>
+  <record id="action_premix_move_report" model="ir.actions.server">
+    <field name="name">Riwayat Pergerakan Premix</field>
+    <field name="model_id" ref="model_ya_wip_buffer_transfer"/>
+    <field name="state">code</field>
+    <field name="code">action = model.action_premix_report('moves')</field>
+  </record>
+  <menuitem id="menu_premix_reports" name="Report Premix" parent="ya_wip_management.menu_wip_management"
+            sequence="50" groups="stock.group_stock_user"/>
+  <menuitem id="menu_premix_stock_report" name="Stok Premix" parent="menu_premix_reports"
+            action="action_premix_stock_report" sequence="10" groups="stock.group_stock_user"/>
+  <menuitem id="menu_premix_move_report" name="Riwayat Pergerakan Premix" parent="menu_premix_reports"
+            action="action_premix_move_report" sequence="20" groups="stock.group_stock_user"/>
 </odoo>
