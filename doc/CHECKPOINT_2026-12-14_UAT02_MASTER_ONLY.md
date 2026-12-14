@@ -41,3 +41,7 @@ Feri reported revision `55e1e1b` and `UAT02_RESET_REHEARSAL_PASS_ROLLED_BACK` fr
 `script/apply_uat02_reset_dev.sh --apply-uat-02` is the permanent apply entry point. It requires host `odoo19c`, targets only `uat-02`, checks key baseline counts against the successful rehearsal and commits the same deletion and protected-row checks. Direct execution of the SQL still defaults to rollback. Expected permanent marker `UAT02_PERMANENT_RESET_APPLIED`. Permanent apply awaits owner authorization.
 
 Before GUI ZIP export, check the clone filestore using `script/prepare_uat02_filestore_ya.py` in the Odoo shell on DEV. Its default mode reports only aggregate counts. With explicit `YA_APPLY_UAT02_FILESTORE_GC=1`, it checks retained files under an attachment lock and uses Odoo's GC to discard unreferenced attachment payloads. This avoids exporting detached transaction files, since Odoo's GUI ZIP copies the filestore directory. Expected marker `UAT02_FILESTORE_CLEAN`. Local checks confirmed the apply branch reuses the successfully rehearsed SQL, the default rollback still works by design, and mock filestore cleanup preserves referenced blobs. Permanent reset and filestore operation have not been run on DEV.
+
+## Owner authorization — DEV clone only
+
+The owner authorized permanent transaction reset only for `uat-02` on `odoo19c` after the successful rollback rehearsal. Feri can run the prepared apply command on that clone. Execution, filestore verification and export/restore evidence are still pending. This authorization does not extend to other databases or hosts.
