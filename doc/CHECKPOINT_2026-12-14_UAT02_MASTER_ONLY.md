@@ -51,3 +51,7 @@ The owner authorized permanent transaction reset only for `uat-02` on `odoo19c` 
 Feri reported `UAT02_PERMANENT_RESET_APPLIED` at revision `6f47ee4`. The production-style apply checks confirmed 88 transaction tables empty, retained rows checked across 616 tables, and 5,047 Product Value rows preserved. The post-commit query returned zero stock moves and zero journal moves. The reset targeted only `uat-02` on `odoo19c`. Do not repeat the permanent reset.
 
 Next run the DEV filestore preview for retained and unreferenced files before generating the clean GUI ZIP. No filestore runtime, ZIP export, internet restore, or internet UAT smoke test evidence has been received yet.
+
+## DEV filestore preview PASS
+
+Feri reported `UAT02_FILESTORE_REFERENCED=500`, `UAT02_FILESTORE_ORPHANS=8` and `UAT02_FILESTORE_PREVIEW_COMPLETE` on reset clone `uat-02`. The preview found no missing retained file and did not delete any file. Run the guarded native filestore cleanup only on this clone and verify `UAT02_FILESTORE_CLEAN` before making the GUI ZIP. Internet UAT remains untouched.
