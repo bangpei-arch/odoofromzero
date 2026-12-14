@@ -83,3 +83,9 @@ Feri reported `UAT02_DEV_RUNTIME_BUNDLE_READY` on DEV revision `57881f0`. Archiv
 ## Internet checksum verified — stage separately from the shared service
 
 Feri reported `uat02-dev-runtime.xYqhbs3V.tar.gz: OK` on `erp-19632`. The PostgreSQL cluster lists `erp-yussyakmal`, `erp-yussyakmal-mrp-test-RO_SO`, and `uat-02`. Feri's config scan found no explicit db_name, dbfilter, or list_db setting in `/etc/odoo.conf`. The runtime for `uat-02` should therefore be staged under `/opt/odoo-uat02` independently of the existing `/opt/odoo` paths. Verify the staged CLI as the existing runtime user before attempting an isolated UAT registry check. Its final routing and service scope remain pending. No shared service configuration changes, restarts, or internet transaction tests have been reported.
+
+## Isolated internet CLI startup PASS
+
+Feri extracted the verified runtime bundle into `/opt/odoo-uat02` and, using `/opt/odoo/venv/bin/python3` as `odoo`, got `Odoo Server 19.0`. This proves the staged CLI starts, not that it can load the restored registry or all 117 installed modules.
+
+Next run a one-off registry smoke limited to `uat-02`, using the staged addon paths, no HTTP, no cron, and no install or update flags. Odoo may perform its normal technical initialization while loading a registry. The verification queries then use a read-only transaction and check resolved addon paths, fully loaded modules, and zero core transaction rows. The shared internet service and routing are outside this smoke.
