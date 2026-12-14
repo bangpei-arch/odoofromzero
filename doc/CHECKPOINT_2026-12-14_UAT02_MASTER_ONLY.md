@@ -95,3 +95,9 @@ Next run a one-off registry smoke limited to `uat-02`, using the staged addon pa
 Feri reported `UAT02_REGISTRY_PASS: 117 modules, stock moves=0, quants=0, journal moves=0` on `erp-19632`. The smoke confirmed the full installed module set loaded, addon paths resolve under `/opt/odoo-uat02`, and manifest versions match the restored database. This is registry evidence. The log warned about missing not-null constraints on account journal reconcile mode and three purchasing discount fields. No schema repair was attempted.
 
 Next verify the staged runtime can serve the UAT-02 web login via a short-lived localhost-only service with exact database filter, database list disabled, and cron disabled. Verify the shared service and public routing separately before enabling team access. The current database-name guards still require review prior to Design B operational UAT.
+
+## Isolated web login PASS — 2026-Dec-15 WIB handover
+
+Feri reported `UAT02_WEB_HTTP=200` at `http://127.0.0.1:8079/web/login?db=uat-02` from the temporary `odoo-uat02-smoke` unit on `erp-19632`. Early retries returned connection refused while the listener started. The command stopped the transient unit on exit. This verifies the local login page, and no login credentials or team access have been exercised.
+
+Next set up a persistent, localhost-only `odoo-uat02.service` with the tested staged code, exact UAT-02 database filter, no database list, and cron disabled. Identify the current reverse proxy before configuring a separate HTTPS hostname. No change to the existing `odoo.service` or public routing was evidenced. Validate isolation from the legacy service and review RO_SO application guards before opening operational UAT.
