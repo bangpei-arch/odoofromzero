@@ -175,3 +175,9 @@ Jalankan script/update_bd_sales_display_dev_ya.sh --apply hanya di odoo19c. Sali
 Feri menjalankan script/update_bd_sales_display_dev_ya.sh --apply di odoo19c. Empat bagian patch berhasil dengan offset satu baris. Hash hasil cocok, DEV_BD_SALES_RULES_PASS dan DEV_BD_SALES_DISPLAY_UPDATED dilaporkan. Service odoo19 aktif setelah restart. Salinan sumber /home/feri/backup-bd-sales-display.oEne4766.
 
 Uji rumus menggunakan input contoh §10.4. Verifikasi browser masih terbuka. Muat ulang Quotation Draft yang sama, ASN 2026-Dec-25 S1, SKU 10040 Qty 1. Bila input tetap, periksa BD masuk MO1 100 → 100, surplus resep 85 → 84, total cadangan 185 → 184 dan kapasitas SO 230 → 229. Tidak perlu Confirm, mengulang BD/RO atau memasang ulang patch.
+
+### 10.6. DEV — GUI Quotation Qty 50 sesuai proyeksi
+
+Owner menunjukkan Quotation Draft ASN 2026-Dec-25 S1, SKU 10040 dengan Qty 50, berbeda dari contoh Qty 1 di §10.5. Max dan produksi 250 pcs, SO Confirmed 20, RO biasa 45, RO Paket 0. BD masuk MO1 tetap 100, surplus resep 85 → 35, total cadangan 185 → 135. Tersedia SO 230 → 180 termasuk 45 jatah RO. Status Tanpa tambah produksi sesuai. Ini proyeksi sebelum PP1, belum ada bukti Confirm SO atau perubahan stok.
+
+Bila perlu menguji batas BD dengan data yang sama, ganti Qty Draft menjadi 100 tanpa Confirm. Harapan surplus resep 0, BD masuk MO1 85, proyeksi RO tetap 45, sisa SO 130. Tidak perlu mengulang instalasi atau kasus Qty 50.
