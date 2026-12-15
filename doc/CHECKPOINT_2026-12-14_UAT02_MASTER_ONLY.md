@@ -117,3 +117,9 @@ Owner questioned authorizing Design B by database name, which changes across DEV
 The refreshed internet installer supports both the original source bundle and the previous temporary patch state, verifies exact known source baselines, patches the dedicated runtime, enables only the restored UAT-02 database, and restarts only `odoo-uat02.service`. It removes the known obsolete environment override if present and attempts to restore prior code and setting if deployment fails. No module update or schema migration is involved. If these new sources are later deployed onto the already-accepted DEV Design B database, enable its setting before switching that runtime to the new code. DEV deployment is outside this patch run.
 
 Local checks applied both installer patches to their staged baselines and verified identical Python results, the feature setting default-off behavior, no fixed database selectors, and preserved role/token checks. Internet apply and operator queue validation remain pending.
+
+## Persistent internet UAT-02 service active
+
+The initial Design B apply exited at its service guard. Feri confirmed that `odoo.service` was active and `odoo-uat02.service` had not yet been installed. The apply did not reach any source or database mutation.
+
+Feri installed and enabled `odoo-uat02.service` on `erp-19632` using the staged runtime and exact UAT database filter. Terminal evidence shows both services active and `UAT02_WEB_HTTP=200` at the dedicated 127.0.0.1:8079 login after startup retries. This is local service evidence. The per-database Design B patch has not yet been applied and public routing has not been verified. Next run the latest dedicated installer and verify the P1/P2 queue as Packing Admin.
