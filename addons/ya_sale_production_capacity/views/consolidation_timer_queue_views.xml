@@ -53,15 +53,51 @@
       <p>Refresh Antrean tidak menutup pesanan atau menerbitkan MO. PP2 muncul setelah Produksi OK 1.</p>
     </field>
   </record>
+  <record id="view_ya_p3_queue_list" model="ir.ui.view">
+    <field name="name">ya.sale.capacity.reservation.p3.list</field>
+    <field name="model">ya.sale.capacity.reservation</field>
+    <field name="priority">99</field>
+    <field name="arch" type="xml">
+      <list create="false" edit="false" delete="false" default_order="delivery_date,slot,id">
+        <field name="delivery_date" string="Tanggal Kirim"/>
+        <field name="slot"/>
+        <field name="order_id" string="SO setelah P2"/>
+        <field name="product_id" string="Produk"/>
+        <field name="qty_required" string="Kebutuhan SO"/>
+      </list>
+    </field>
+  </record>
   <record id="action_ya_consolidation_queue_refresh" model="ir.actions.server">
-    <field name="name">Buka Antrean PP1 / PP2</field>
+    <field name="name">Buka Antrian P1 to MO1</field>
     <field name="model_id" ref="model_ya_consolidation_timer_queue"/>
     <field name="group_ids" eval="[(6, 0, [ref('ya_store_ro.group_ya_packing_admin')])]"/>
     <field name="state">code</field>
-    <field name="code">action = model.action_refresh_queue()</field>
+    <field name="code">action = model.action_refresh_queue('pp1')</field>
   </record>
-  <menuitem id="menu_ya_consolidation_timer_queue" name="Antrean PP1 / PP2"
+  <menuitem id="menu_ya_consolidation_timer_queue" name="Antrian P1 to MO1"
             parent="ya_workflow_navigation.menu_ya_before_production"
             action="action_ya_consolidation_queue_refresh" sequence="54"
+            groups="ya_store_ro.group_ya_packing_admin"/>
+  <record id="action_ya_consolidation_queue_refresh_p2" model="ir.actions.server">
+    <field name="name">Buka Antrian P2 to MO2</field>
+    <field name="model_id" ref="model_ya_consolidation_timer_queue"/>
+    <field name="group_ids" eval="[(6, 0, [ref('ya_store_ro.group_ya_packing_admin')])]"/>
+    <field name="state">code</field>
+    <field name="code">action = model.action_refresh_queue('pp2')</field>
+  </record>
+  <menuitem id="menu_ya_consolidation_timer_queue_p2" name="Antrian P2 to MO2"
+            parent="ya_workflow_navigation.menu_ya_before_production"
+            action="action_ya_consolidation_queue_refresh_p2" sequence="54"
+            groups="ya_store_ro.group_ya_packing_admin"/>
+  <record id="action_ya_consolidation_queue_refresh_p3" model="ir.actions.server">
+    <field name="name">Buka Antrian P3 to MO3</field>
+    <field name="model_id" ref="model_ya_consolidation_timer_queue"/>
+    <field name="group_ids" eval="[(6, 0, [ref('ya_store_ro.group_ya_packing_admin')])]"/>
+    <field name="state">code</field>
+    <field name="code">action = model.action_refresh_queue('pp3')</field>
+  </record>
+  <menuitem id="menu_ya_consolidation_timer_queue_p3" name="Antrian P3 to MO3"
+            parent="ya_workflow_navigation.menu_ya_before_production"
+            action="action_ya_consolidation_queue_refresh_p3" sequence="54"
             groups="ya_store_ro.group_ya_packing_admin"/>
 </odoo>
