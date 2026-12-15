@@ -12,7 +12,7 @@ from odoo import fields, models, _
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
 
 from .mo2_finished_goods_rules import (
     Mo2FinishedGoodsError, plan_mo2_finished_goods_handoff,
@@ -21,7 +21,6 @@ from .mo2_finished_goods_rules import (
 from .mo_scrap_native_source import read_mo_scrap_proof, read_kitchen_scrap_entitlement
 from .pp1_native_sources import PP1SourceError
 
-CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
 
 
 class YaMo2FinishedGoodsPicking(models.Model):

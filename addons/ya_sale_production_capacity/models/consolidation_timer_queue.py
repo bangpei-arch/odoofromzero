@@ -58,8 +58,10 @@ class ConsolidationTimerQueue(models.Model):
     def action_refresh_queue(self):
         # List object buttons pass record IDs; server actions call an empty recordset.
         # Both entrypoints refresh the same global queue, irrespective of selection.
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Hanya Packing Admin di clone RO_SO."))
+        if self.env.cr.dbname != DB:
+            raise UserError(_("Antrean P1/P2 hanya tersedia di database Design B yang aktif."))
+        if not self.env.user.has_group(GROUP):
+            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
         self._refresh_demand_queue()
         return self.env.ref("ya_sale_production_capacity.action_ya_consolidation_timer_queue").read()[0]
 
@@ -164,8 +166,10 @@ class ConsolidationTimerQueue(models.Model):
 
     def action_open_review(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Hanya Packing Admin di clone RO_SO."))
+        if self.env.cr.dbname != DB:
+            raise UserError(_("Antrean P1/P2 hanya tersedia di database Design B yang aktif."))
+        if not self.env.user.has_group(GROUP):
+            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
         self.check_access("read")
         # Reconcile live status under the same slot fence before navigating.
         self._prepare_slot(self.delivery_date,self.slot)

@@ -6,8 +6,11 @@ PostgreSQL serialization_failure (40001), not a silently stale business read.
 The caller must retry the WHOLE transaction, never just a savepoint.
 """
 from datetime import date
+import os
 
-CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
+# The dedicated UAT service opts in at process startup. Other workers keep RO_SO.
+DESIGN_B_DB = "uat-02" if os.environ.get("YA_DESIGN_B_UAT02") == "1" else "erp-yussyakmal-mrp-test-RO_SO"
+CLONE_DB = DESIGN_B_DB
 
 
 def lock_ro_slot(cr, delivery_date, slot):

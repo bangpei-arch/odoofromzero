@@ -6,9 +6,8 @@ Ledger is the current confirmed SO kitchen promise, not physical stock.
 """
 from collections import defaultdict
 from odoo import fields
+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as DB
 from .pp1_design_b_rules import plan_pp1
-
-DB = "erp-yussyakmal-mrp-test-RO_SO"
 
 class PP1SourceError(ValueError):
     pass

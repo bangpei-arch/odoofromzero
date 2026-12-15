@@ -101,3 +101,11 @@ Next verify the staged runtime can serve the UAT-02 web login via a short-lived 
 Feri reported `UAT02_WEB_HTTP=200` at `http://127.0.0.1:8079/web/login?db=uat-02` from the temporary `odoo-uat02-smoke` unit on `erp-19632`. Early retries returned connection refused while the listener started. The command stopped the transient unit on exit. This verifies the local login page, and no login credentials or team access have been exercised.
 
 Next set up a persistent, localhost-only `odoo-uat02.service` with the tested staged code, exact UAT-02 database filter, no database list, and cron disabled. Identify the current reverse proxy before configuring a separate HTTPS hostname. No change to the existing `odoo.service` or public routing was evidenced. Validate isolation from the legacy service and review RO_SO application guards before opening operational UAT.
+
+## 2026-Dec-15 WIB — Design B database gate on UAT-02
+
+The owner reported `Hanya Packing Admin di clone RO_SO.` while opening the P1/P2 queue in UAT-02. The queue's server action immediately calls the refresh method, which checked both the original database name and Packing Admin group. The same original database selector is also used by cutoff, PP1/PP2, MR, MO, final Packing, and the slot fence. A menu-only override would allow an inconsistent partial Design B flow.
+
+The code now selects `uat-02` when `YA_DESIGN_B_UAT02=1` is explicitly set at process startup. The default selector remains the original RO_SO database. Only the dedicated `odoo-uat02.service` receives that environment variable; no shared service changes are included. Packing Admin, other ACLs, identity tokens, cutoff logic, and concurrency guards remain enforced. The queue now reports a database scope failure distinctly from a role failure.
+
+`script/apply_uat02_design_b_ya.sh --apply` checks the host, dedicated service, and exact staged source fingerprints, backs up and patches only the nine staged Python files, and restarts only that unit. No module upgrade is needed. It checks localhost login after restart and attempts rollback if deployment fails. Local verification covered exact patch application, Python and Bash syntax, default DB scope and UAT opt-in, and retained role/token conditions. Internet deployment and opening the queue with a Packing Admin account are pending.

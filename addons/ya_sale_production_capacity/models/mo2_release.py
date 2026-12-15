@@ -15,11 +15,10 @@ from zoneinfo import ZoneInfo
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
 
 from .mo2_priority_rules import calculate_mo2_release, Mo2PriorityError
 
-CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
 _INTERNAL_CONTEXT = "ya_mo2_finalization_locked"
 
 

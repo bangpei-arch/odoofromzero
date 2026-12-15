@@ -7,7 +7,7 @@ date-slot advisory lock; no independent manual booking from the UI.
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 
-CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB
 
 
 class YaSaleCapacityReservation(models.Model):

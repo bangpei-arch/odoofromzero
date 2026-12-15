@@ -9,12 +9,11 @@ from collections import defaultdict
 from odoo import fields, models, _
 from odoo.exceptions import UserError
 
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
 
 from .confirm_capacity_math import CapacityDecisionError, check_so_capacity
 from .consolidation_cutoff_gate import current_clock
 
-CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
 
 
 class SaleOrderYACapacityBooking(models.Model):
