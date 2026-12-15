@@ -145,3 +145,13 @@ Tinjauan statis terarah pada kode main, bukan bukti eksekusi. Nama file tanpa pa
 Feri melaporkan odoo19c, odoo19 active, DEV_BD_PP1_INSTALLED dan BD_VIEWS_PASS. Salinan sumber /home/feri/backup-bd-pp1-source.JS4iV13o. QA mencapai prepare_mo1_proposals lalu berhenti karena pengguna shell tidak memenuhi pemeriksaan Packing Admin. Jalur finally memanggil rollback. Belum ada bukti penanda akhir BD_PP1_DEV_ROLLBACK_PASS.
 
 Perbaikan terbatas pada script/qa_bd_pp1_dev_ya.py. Persiapan data sementara tetap memakai shell. View konsolidasi, pembacaan final, proposal MO1 dan wizard PP1 memakai pengguna internal aktif yang sudah memiliki grup Packing Admin di perusahaan terkait, tanpa sudo untuk menjalankan aksi tersebut. Jika tidak tersedia pengujian berhenti sebelum membuat data. Tidak mengubah hak, addon, kebijakan maupun layanan. Kompilasi dan simulasi pemilihan pengguna lokal lulus. Jalankan hanya QA shell ulang setelah git pull, jangan ulang installer. Verifikasi BD_DRAFT_CONFIRM_REVIEW_MO1_PROPOSAL_PASS dan BD_PP1_DEV_ROLLBACK_PASS sebelum GUI. Tidak menerbitkan MO.
+
+### 10.2. DEV 43471f3 — QA BD dan Review PP1 PASS, GUI pending
+
+15 Desember 2026 WIB. Feri menjalankan script/qa_bd_pp1_dev_ya.py melalui Odoo shell pada odoo19c / erp-yussyakmal-mrp-test-RO_SO setelah pull 43471f3. Ketiga penanda terminal diterima.
+
+- BD_VIEWS_PASS — definisi tampilan dapat dimuat oleh Odoo.
+- BD_DRAFT_CONFIRM_REVIEW_MO1_PROPOSAL_PASS — satu SKU sementara, upload ulang mengganti baris Draft, Draft belum mengubah perhitungan, Confirm mengunci dokumen. Permintaan Max + 1 dibatasi menjadi Max di Review PP1 dan usulan MO1. Pemeriksaan Packing Admin berhasil tanpa mengubah grup.
+- BD_PP1_DEV_ROLLBACK_PASS — setelah rollback, dokumen BD dan Planning sementara tidak ditemukan. Tidak ada penerbitan MO atau transfer.
+
+Menutup kendala §10.1. Jangan ulang installer atau QA tersebut. Berikutnya verifikasi GUI DEV pada Planning Published dengan slot uji terbuka. Periksa template, SKU dan Qty bulat, Confirm BD serta kolom BD Diminta, BD Masuk MO1, MO1 dan Sisa di Review PP1. Tidak perlu Closing atau Produksi OK 1 untuk review. Confirm GUI tersimpan sehingga gunakan siklus uji khusus. Penanda backend belum membuktikan tampilan browser, transaksi campuran SO/RO/BD di DEV, atau penerbitan MO aktual.
