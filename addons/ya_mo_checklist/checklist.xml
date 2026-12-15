@@ -1,0 +1,99 @@
+<odoo>
+  <record id="form_checklist" model="ir.ui.view">
+    <field name="name">ya.mo.checklist.form</field>
+    <field name="model">ya.mo.checklist</field>
+    <field name="arch" type="xml">
+      <form string="Checklist MO per Dapur">
+        <group>
+          <field name="company_id" invisible="1"/>
+          <field name="delivery_date"/>
+          <field name="slot" placeholder="Semua jadwal"/>
+          <field name="warehouse_id" placeholder="Semua dapur" options="{'no_create': True, 'no_open': True}"/>
+          <field name="wave" placeholder="Semua tahap"/>
+          <field name="history"/>
+        </group>
+        <div class="alert alert-info" invisible="history">
+          Qty Buat adalah target penuh MO aktif, termasuk yang sedang dikerjakan.
+          Untuk cetak tambahan, pilih tahap yang baru terbit.
+        </div>
+        <footer>
+          <button name="action_print" type="object" string="Cetak PDF" class="btn-primary"/>
+          <button special="cancel" string="Tutup"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="open_checklist" model="ir.actions.act_window">
+    <field name="name">Checklist MO per Dapur</field>
+    <field name="res_model">ya.mo.checklist</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+  </record>
+  <menuitem id="menu_checklist" parent="ya_capacity_reporting.menu_ya_reporting"
+            action="open_checklist" sequence="5" groups="mrp.group_mrp_user"/>
+  <record id="paper_checklist" model="report.paperformat">
+    <field name="name">YA Checklist MO A4</field>
+    <field name="format">A4</field>
+    <field name="orientation">Portrait</field>
+    <field name="margin_top">12</field>
+    <field name="margin_bottom">12</field>
+    <field name="margin_left">10</field>
+    <field name="margin_right">10</field>
+    <field name="dpi">90</field>
+  </record>
+  <record id="print_checklist" model="ir.actions.report">
+    <field name="name">Checklist MO per Dapur</field>
+    <field name="model">ya.mo.checklist</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">ya_mo_checklist.report_checklist</field>
+    <field name="paperformat_id" ref="paper_checklist"/>
+    <field name="print_report_name">'Checklist MO - %s' % object.delivery_date</field>
+  </record>
+  <template id="report_checklist">
+    <t t-call="web.html_container">
+      <div class="article" data-oe-model="ya.mo.checklist" t-att-data-oe-id="docs.id">
+        <style>
+          .yamoc {font: 14px Arial,sans-serif;color:#172629}
+          .yamoc table {width:100%;table-layout:fixed;border-collapse:collapse;margin:16px 0}
+          .yamoc th,.yamoc td {padding:7px;border:1px solid #556366;vertical-align:middle;overflow-wrap:break-word}
+          .yamoc th {background:#e4eded;text-align:center}
+          .yamoc tr {page-break-inside:avoid}
+          .yamoc .box {display:inline-block;width:18px;height:18px;border:2px solid #222}
+          .yamoc .smallref {font-size:12px;color:#384345;margin-top:3px}
+        </style>
+        <t t-foreach="pages" t-as="p">
+          <div class="yamoc" t-att-style="'page-break-before:always' if p_index else ''">
+            <div style="border-bottom:3px solid #254c4e;padding-bottom:8px">
+              <span style="float:right">Lembar <t t-out="p['page']"/> / <t t-out="p['count']"/></span>
+              <b t-out="docs.company_id.name"/> · <t t-out="docs.wave or 'Semua tahap'"/>
+              <h2 style="margin:10px 0"><t t-out="'RIWAYAT MO SELESAI' if docs.history else 'CHECKLIST MO'"/> · <t t-out="p['kitchen']"/></h2>
+              <strong style="font-size:19px">Kirim <t t-out="docs.delivery_date.strftime('%d/%m/%Y')"/> · <t t-out="p['slot']"/></strong>
+            </div>
+            <div style="margin-top:8px" t-if="docs.history">Arsip target MO selesai. Jangan diproduksi ulang.</div>
+            <div style="margin-top:8px" t-else="">Qty Buat = target penuh MO aktif. Cocokkan nomor MO sebelum mulai.</div>
+            <table>
+              <thead><tr>
+                <th style="width:6%">No.</th><th>Produk dan rincian MO</th>
+                <th style="width:14%">Qty Buat</th><th style="width:12%">Satuan</th>
+                <t t-if="not docs.history"><th style="width:14%">Aktual</th><th style="width:10%">Cek</th></t>
+              </tr></thead>
+              <tbody>
+                <tr t-foreach="p['lines']" t-as="line">
+                  <td align="center" t-out="line['number']"/>
+                  <td><b>[<t t-out="line['sku']"/>] <t t-out="line['name']"/></b>
+                    <div class="smallref" t-foreach="line['refs']" t-as="ref" t-out="ref"/>
+                  </td>
+                  <td align="center" style="font-size:20px;font-weight:bold" t-out="line['qty']"/>
+                  <td align="center" t-out="line['unit']"/>
+                  <t t-if="not docs.history"><td></td><td align="center"><span class="box"></span></td></t>
+                </tr>
+              </tbody>
+            </table>
+            <div t-if="not docs.history" style="margin:30px 0">Pelaksana _____________________ &#160;&#160;&#160;&#160; Diperiksa _____________________</div>
+            <small>Dicetak <t t-out="printed"/> · <t t-out="docs.env.user.name"/></small>
+          </div>
+        </t>
+      </div>
+    </t>
+  </template>
+</odoo>
