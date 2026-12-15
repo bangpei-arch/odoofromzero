@@ -20,8 +20,23 @@ umask 077
 work=$(mktemp -d "$HOME/ya-p3-dev.XXXXXXXX")
 echo "WORK=$work"
 python3 -B script/test_ya_p3.py
-python3 -B script/stage_ya_p3_dev.py "$live" "$work/new"
-"$py" -B -m compileall -q -b "$work/new"
+# Only the service account reads restricted addon sources. The invoking
+# user owns the private snapshot and runs all checkout scripts unprivileged.
+mkdir -m 0700 "$work/source"
+sudo -u odoo19 tar -C "$live" --exclude=__pycache__ -cf - -- \
+    __manifest__.py models security views wizard |
+    tar -C "$work/source" --no-same-owner --no-same-permissions -xf -
+python3 -B script/stage_ya_p3_dev.py "$work/source" "$work/new"
+# The venv may also be inaccessible to the operator. Stream Python files
+# for compilation only, without granting odoo19 access to the home directory.
+tar -C "$work/new" -cf - . | sudo -u odoo19 "$py" -I -B -c '
+import sys, tarfile
+with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as archive:
+    for item in archive:
+        if item.isfile() and item.name.endswith(".py"):
+            compile(archive.extractfile(item).read(), item.name, "exec")
+print("DEV_P3_COMPILE_OK")
+'
 find "$work/new" -type f ! -name '*.pyc' -printf '%P\n' | sort > "$work/list"
 sql "SELECT origin,state,count(*) FROM mrp_production WHERE origin LIKE 'MO_ / 2026-Dec-25 / S1' GROUP BY origin,state ORDER BY origin"
 if [[ $1 == --check ]]; then echo DEV_P3_PREFLIGHT_OK; exit 0; fi
