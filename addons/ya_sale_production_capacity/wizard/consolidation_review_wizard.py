@@ -76,6 +76,8 @@ class YaConsolidationReviewWizard(models.TransientModel):
                 qty_so=row["confirmed_so_qty"],
                 qty_ro_paket=row["original_ro_package_qty"],
                 qty_ro=row["original_ro_store_qty"],
+                **({key: row[key] for key in ("bd_requested", "bd_included")}
+                   if "bd_requested" in row and self.stage == "pp1" else {}),
                 bom_output=row["bom_output"],published_max=row["published_max"],
                 qty_mo1=row["forecast_mo1_qty"] if self.stage=="pp1" else row["preexisting_mo1_qty"],
                 qty_mo2=0 if self.stage=="pp1" else row["mo2_increment_due_to_so_only"],

@@ -127,8 +127,22 @@ def read_pp1_sources(env, delivery_date, slot, company):
         so_rows.append(dict(ledger_id=row.id, order_id=row.order_id.id,
                             planning_line_id=row.planning_line_id.id, product_id=pid,
                             qty=row.qty_required))
+    buffers = {}
+    if "ya.kitchen.buffer" in env:
+        documents = env["ya.kitchen.buffer"].sudo().search(domain + [("state", "=", "confirmed")])
+        for doc in documents:
+            require(doc.company_id == company and doc.planning_id in plans,
+                    "BD berbeda perusahaan atau Planning.")
+            for item in doc.line_ids:
+                pid = item.product_id.id
+                require(pid not in buffers and len(routes[pid]) == 1
+                        and routes[pid][0] == item.planning_line_id
+                        and item.planning_line_id.planning_id == doc.planning_id
+                        and item.uom_id == item.product_id.uom_id and item.qty > 0,
+                        "Periksa sumber BD untuk %s" % item.product_id.default_code)
+                buffers[pid] = item
     result = []
-    for pid in sorted(set(ro_qty)|set(pkg_qty)|set(so_qty)):
+    for pid in sorted(set(ro_qty)|set(pkg_qty)|set(so_qty)|set(buffers)):
         line = routes[pid][0]
         product = line.product_id
         bom = line._capacity_bom()
@@ -145,7 +159,11 @@ def read_pp1_sources(env, delivery_date, slot, company):
         output = whole(bom.product_uom_id._compute_quantity(bom.product_qty,product.uom_id,round=False),pid)
         maximum = whole(line.uom_id._compute_quantity(line.max_capacity,product.uom_id,round=False),pid)
         calculation = plan_pp1(confirmed_so_qty=so_qty[pid],original_ro_package_qty=pkg_qty[pid],
-                               original_ro_store_qty=ro_qty[pid],bom_output=output,published_max=maximum)
+                               original_ro_store_qty=ro_qty[pid],bom_output=output,published_max=maximum,
+                               bd_qty=buffers[pid].qty if pid in buffers else 0)
+        if pid in buffers:
+            item = buffers[pid]
+            calculation.update(bd_id=item.buffer_id.id, bd_line_id=item.id, bd_uom_id=item.uom_id.id)
         result.append(dict(product_id=pid, sku=product.default_code, planning_line_id=line.id,
                            planning_id=line.planning_id.id, bom_id=bom.id, bom_output=output,
                            kitchen_route=dict(picking_type_id=pt.id, warehouse_id=pt.warehouse_id.id,

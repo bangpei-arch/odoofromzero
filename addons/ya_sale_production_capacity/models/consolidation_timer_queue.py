@@ -70,7 +70,10 @@ class ConsolidationTimerQueue(models.Model):
         # Confirmed demand is the source, not published capacity or wall clock.
         # Include overdue obligations; completion is checked per slot below.
         keys=set()
-        for model in ("ya.store.ro","ya.package.store.ro"):
+        sources = ["ya.store.ro", "ya.package.store.ro"]
+        if "ya.kitchen.buffer" in self.env:
+            sources.append("ya.kitchen.buffer")
+        for model in sources:
             rows=self.env[model].sudo().search([("state","=","confirmed")])
             keys.update((r.delivery_date,r.slot) for r in rows)
         orders=self.env["sale.order"].sudo().search([

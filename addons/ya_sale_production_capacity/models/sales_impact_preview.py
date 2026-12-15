@@ -58,7 +58,7 @@ class SaleOrderImpact(models.Model):
                 if stage=="pp1":
                     impact=preview_before_pp1_release(draft_so_qty=r["qty_required"],
                         confirmed_so_qty=prior,bom_output=c["bom_output"],
-                        ro_closed=clock["ro_closed"],**common)
+                        ro_closed=clock["ro_closed"],bd_qty=base.get("bd_requested",0),**common)
                     before,after=impact["before"],impact["after"]
                     out0,out1=before["forecast_mo1_qty"],after["forecast_mo1_qty"]
                     extra0,extra1=before["forecast_unallocated_surplus"],after["forecast_unallocated_surplus"]

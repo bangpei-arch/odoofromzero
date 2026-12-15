@@ -19,7 +19,7 @@ def _whole(value, label, positive=False):
 
 
 def plan_pp1(*, confirmed_so_qty, original_ro_package_qty,
-             original_ro_store_qty, bom_output, published_max):
+             original_ro_store_qty, bom_output, published_max, bd_qty=0):
     """Forecast MO1 from known RO + SO, with aggregate SO-first protection."""
     so = _whole(confirmed_so_qty, "SO")
     pkg = _whole(original_ro_package_qty, "RO Paket")
@@ -31,6 +31,9 @@ def plan_pp1(*, confirmed_so_qty, original_ro_package_qty,
     if so > maximum:
         raise PP1DesignError("SO exceeds Published Max")
     gross = so + pkg + store
+    requested = _whole(bd_qty, "BD")
+    included = min(requested, max(0, maximum - gross))
+    gross += included
     rounded = ((gross + bom - 1) // bom) * bom
     mo1 = min(rounded, maximum)
     remaining = mo1 - so
@@ -44,6 +47,10 @@ def plan_pp1(*, confirmed_so_qty, original_ro_package_qty,
         "confirmed_so_qty": so,
         "original_ro_package_qty": pkg,
         "original_ro_store_qty": store,
+        # Preserve the old result shape and digest when no BD applies.
+        # Surplus includes BD once: none of it is a recipient entitlement.
+        **({"bd_requested": requested, "bd_included": included,
+            "rounding_surplus": remaining - included} if requested else {}),
         "gross_known_demand": gross,
         "unrestricted_rounded_qty": rounded,
         "forecast_mo1_qty": mo1,
@@ -60,7 +67,7 @@ def plan_pp1(*, confirmed_so_qty, original_ro_package_qty,
 
 def preview_before_pp1_release(*, draft_so_qty, confirmed_so_qty,
                                original_ro_package_qty, original_ro_store_qty,
-                               bom_output, published_max, ro_closed):
+                               bom_output, published_max, ro_closed, bd_qty=0):
     """Sales Admin marginal scenario before Produksi OK PP1.
 
     ro_closed must come from a verified cutoff state, not absence of RO rows.
@@ -73,7 +80,7 @@ def preview_before_pp1_release(*, draft_so_qty, confirmed_so_qty,
         raise PP1DesignError("Explicit RO cutoff state required")
     common = dict(original_ro_package_qty=original_ro_package_qty,
                   original_ro_store_qty=original_ro_store_qty,
-                  bom_output=bom_output, published_max=published_max)
+                  bom_output=bom_output, published_max=published_max, bd_qty=bd_qty)
     before = plan_pp1(confirmed_so_qty=prior, **common)
     after = plan_pp1(confirmed_so_qty=prior+draft, **common)
     delta = after["forecast_mo1_qty"] - before["forecast_mo1_qty"]

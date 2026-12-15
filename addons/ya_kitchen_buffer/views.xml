@@ -1,0 +1,94 @@
+<odoo>
+  <record id="view_bd_list" model="ir.ui.view">
+    <field name="name">ya.kitchen.buffer.list</field>
+    <field name="model">ya.kitchen.buffer</field>
+    <field name="arch" type="xml">
+      <list string="Buffer Dapur" duplicate="false">
+        <field name="name" string="Dokumen"/>
+        <field name="delivery_date" options="{'numeric': True}"/>
+        <field name="slot"/>
+        <field name="workcenter_id"/>
+        <field name="state" widget="badge" decoration-success="state == 'confirmed'" decoration-info="state == 'draft'"/>
+      </list>
+    </field>
+  </record>
+  <record id="view_bd_form" model="ir.ui.view">
+    <field name="name">ya.kitchen.buffer.form</field>
+    <field name="model">ya.kitchen.buffer</field>
+    <field name="arch" type="xml">
+      <form duplicate="false">
+        <header>
+          <button name="action_excel" string="Template / Upload Excel" type="object"
+                  class="btn-primary" invisible="state != 'draft'"/>
+          <button name="action_confirm" string="Confirm BD" type="object" class="btn-primary"
+                  invisible="state != 'draft' or not line_ids" confirm="Kunci permintaan BD ini untuk Review PP1?"/>
+          <field name="state" widget="statusbar"/>
+        </header>
+        <sheet>
+          <h1><field name="name" placeholder="Buffer Dapur"/></h1>
+          <group>
+            <group>
+              <field name="delivery_date" readonly="id != False" options="{'numeric': True}"/>
+              <field name="slot" readonly="id != False"/>
+              <field name="workcenter_id" readonly="id != False" options="{'no_create': True}"/>
+            </group>
+            <group invisible="state != 'confirmed'">
+              <field name="confirmed_by" string="Dikonfirmasi oleh"/>
+              <field name="confirmed_at" string="Waktu konfirmasi" options="{'numeric': True}"/>
+            </group>
+          </group>
+          <div class="alert alert-info" role="alert">PP1 menghitung BD setelah SO dan RO. Lihat Qty yang masuk MO1 di Review PP1.</div>
+          <field name="line_ids" nolabel="1">
+            <list create="false" edit="false" delete="false">
+              <field name="product_id" string="SKU / Nama Produk"/>
+              <field name="uom_id" string="UoM"/>
+              <field name="upload_max" string="Max saat Upload"/>
+              <field name="qty" string="Qty BD Diminta"/>
+            </list>
+          </field>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="view_bd_upload" model="ir.ui.view">
+    <field name="name">ya.kitchen.buffer.upload.form</field>
+    <field name="model">ya.kitchen.buffer.upload</field>
+    <field name="arch" type="xml">
+      <form>
+        <group>
+          <field name="buffer_id" string="Dokumen" options="{'no_open': True}"/>
+          <field name="filename" invisible="1"/>
+          <field name="sample" filename="filename" string="Unduh Template"/>
+          <field name="upload" string="Upload XLSX"/>
+        </group>
+        <p>Isi hanya Qty BD dengan bilangan bulat. Kosong atau nol dilewati. Upload ulang mengganti seluruh isi Draft.</p>
+        <footer>
+          <button name="action_apply" type="object" string="Muat ke Draft" class="btn-primary" invisible="not upload"/>
+          <button special="cancel" string="Tutup"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="action_bd" model="ir.actions.act_window">
+    <field name="name">Buffer Dapur</field>
+    <field name="res_model">ya.kitchen.buffer</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="menu_bd" parent="ya_workflow_navigation.menu_ya_before_production"
+            action="action_bd" sequence="32" groups="mrp.group_mrp_manager"/>
+  <record id="view_review_bd" model="ir.ui.view">
+    <field name="name">ya.review.pp1.buffer</field>
+    <field name="model">ya.consolidation.review.wizard</field>
+    <field name="inherit_id" ref="ya_sale_production_capacity.view_ya_consolidation_review_wizard"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='line_ids']/list/field[@name='qty_ro']" position="after">
+        <field name="bd_requested" string="BD Diminta" column_invisible="parent.stage != 'pp1'"/>
+        <field name="bd_included" string="BD Masuk MO1" column_invisible="parent.stage != 'pp1'"
+               decoration-warning="bd_included &lt; bd_requested"/>
+      </xpath>
+      <xpath expr="//field[@name='surplus']" position="attributes">
+        <attribute name="help">Sisa PP1 sudah termasuk BD dan surplus pembulatan resep.</attribute>
+      </xpath>
+    </field>
+  </record>
+</odoo>
