@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ticket,ya.pod.ticket,model_ya_pod_ticket,ya_store_ro.group_ya_packing_admin,1,0,0,0
+access_prepare,ya.pod.prepare,model_ya_pod_prepare,ya_store_ro.group_ya_packing_admin,1,1,1,1

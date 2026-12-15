@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="ticket_company" model="ir.rule">
+    <field name="name">Penugasan DO per perusahaan</field>
+    <field name="model_id" ref="model_ya_pod_ticket"/>
+    <field name="domain_force">[('picking_id.company_id','in',company_ids)]</field>
+  </record>
+  <record id="stock_form" model="ir.ui.view">
+    <field name="name">stock.picking.ya.qr.form</field>
+    <field name="model">stock.picking</field>
+    <field name="inherit_id" ref="stock.view_picking_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//form/header" position="inside">
+        <field name="ya_can_print_pod" invisible="1" groups="ya_store_ro.group_ya_packing_admin"/>
+        <button type="object" name="action_prepare_customer_qr" string="Cetak DO + QR"
+          groups="ya_store_ro.group_ya_packing_admin" invisible="not ya_can_print_pod"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="monitor" model="ir.ui.view">
+    <field name="name">stock.picking.ya.qr.monitor</field>
+    <field name="model">stock.picking</field>
+    <field name="inherit_id" ref="ya_production_menus.pod_list"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='ya_pod_state']" position="after">
+        <button type="object" name="action_prepare_customer_qr" string="Cetak DO + QR"
+          groups="ya_store_ro.group_ya_packing_admin" invisible="ya_pod_state != 'waiting'"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="prepare_form" model="ir.ui.view">
+    <field name="name">ya.pod.prepare.form</field>
+    <field name="model">ya.pod.prepare</field>
+    <field name="arch" type="xml">
+      <form string="Cetak DO Customer">
+        <group>
+          <field name="picking_id" string="Nomor DO" readonly="1" force_save="1"/>
+          <field name="driver_id" string="Akun Driver" domain="[('share','=',False),('active','=',True)]" options="{'no_create':True,'no_open':True}"/>
+        </group>
+        <p>Gunakan akun pribadi driver. Jika driver diganti, QR sebelumnya tidak berlaku. Cetak ulang untuk driver baru.</p>
+        <footer>
+          <button name="action_print" type="object" string="Cetak 2 Rangkap" class="btn-primary"/>
+          <button string="Batal" special="cancel"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="do_qr" model="ir.actions.report">
+    <field name="name">DO Customer dengan QR</field>
+    <field name="model">ya.pod.ticket</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">ya_pod_qr.slip</field>
+    <field name="print_report_name">'DO-%s' % object.picking_id.name.replace('/', '-')</field>
+  </record>
+  <template id="slip">
+    <t t-call="web.html_container">
+      <t t-foreach="docs" t-as="ticket">
+        <t t-set="o" t-value="ticket.picking_id"/>
+        <t t-set="qr_src" t-value="ticket._qr_src()"/>
+        <t t-foreach="['Customer','Arsip pengiriman']" t-as="copy_label">
+          <div class="article" t-att-data-oe-model="ticket._name" t-att-data-oe-id="ticket.id">
+            <div class="page" style="font-size:14px;color:#182f38;">
+              <div style="border-bottom:3px solid #226b62;padding-bottom:10px;margin-bottom:16px;">
+                <span style="float:right" t-out="copy_label"/>
+                <strong t-out="o.company_id.name"/>
+              </div>
+              <table style="width:100%;border-style:hidden">
+                <tr>
+                  <td style="vertical-align:top">
+                    <small>SURAT JALAN CUSTOMER</small>
+                    <h2 t-out="o.name"/>
+                    <div t-out="o.origin"/>
+                    <p>Driver • <span t-out="ticket.driver_id.name"/></p>
+                    <strong t-out="o.partner_id.name"/>
+                    <div t-out="o.partner_id.contact_address"/>
+                  </td>
+                  <td style="width:52mm;text-align:center">
+                    <img t-att-src="qr_src" style="width:43mm;height:43mm" alt="QR bukti terima"/>
+                    <div>Scan untuk unggah POD</div>
+                  </td>
+                </tr>
+              </table>
+              <table class="table table-sm" style="width:100%;margin-top:24px">
+                <thead style="background:#e7f2ee"><tr><th>Produk</th><th style="text-align:right">Qty kirim</th><th>Satuan</th></tr></thead>
+                <tbody>
+                  <tr t-foreach="o.move_ids.filtered(lambda m: m.state != 'cancel')" t-as="m">
+                    <td t-out="m.product_id.display_name"/>
+                    <td style="text-align:right" t-out="'%g' % m.quantity"/>
+                    <td t-out="m.product_uom.name"/>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="page-break-inside:avoid;padding-top:12px">
+                <p>Catatan penerimaan _________________________________________________</p>
+                <p>Tanggal dan jam terima ______________________________________________</p>
+                <table style="width:100%;text-align:center;border-style:hidden">
+                  <tr><td>Petugas Packing</td><td>Driver</td><td>Penerima</td></tr>
+                  <tr><td style="height:24mm;vertical-align:bottom">________________</td><td style="vertical-align:bottom">________________</td><td style="vertical-align:bottom">________________</td></tr>
+                </table>
+                <p style="margin-top:22px">Mohon isi nama terang dan tanda tangan. Driver memotret lembar yang sudah ditandatangani, lalu mengirim bukti melalui QR.</p>
+              </div>
+            </div>
+          </div>
+        </t>
+      </t>
+    </t>
+  </template>
+  <template id="driver">
+    <html lang="id">
+      <head>
+        <title>Bukti terima pengiriman</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <style>
+          body{font:16px/1.5 system-ui;background:#eff5f2;color:#19352f;margin:0}
+          main{max-width:440px;margin:auto;padding:28px 20px}section{background:white;padding:22px;border-radius:16px}
+          h1{font-size:25px;margin:4px 0}small{font-weight:700;color:#266255;letter-spacing:1px}
+          input,button{display:block;width:100%;box-sizing:border-box;padding:13px;border:1px solid #abc6be;border-radius:9px;background:white;font:inherit;margin:6px 0 20px}
+          button{background:#12624e;color:white;font-weight:700}label{font-weight:600}
+        </style>
+      </head>
+      <body><main>
+        <small>BUKTI TERIMA CUSTOMER</small>
+        <h1 t-out="number"/><p t-out="customer"/>
+        <section>
+          <p t-if="status=='pending'">Packing belum memvalidasi pengiriman ini. Buka kembali setelah validasi.</p>
+          <p t-elif="status=='issue'">Admin menandai bukti ini bermasalah. Hubungi Admin Packing.</p>
+          <p t-elif="status=='verified'">POD sudah diverifikasi.</p>
+          <p t-elif="status=='received'">POD diterima. Foto sudah tersimpan dan menunggu pemeriksaan admin.</p>
+          <form t-else="" method="post" enctype="multipart/form-data">
+            <p t-if="error" role="alert" style="color:#982c17" t-out="error"/>
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <label>Nama penerima<input type="text" name="receiver" t-att-value="receiver" required="required" maxlength="100"/></label>
+            <label>Foto DO bertanda tangan<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required="required"/></label>
+            <p>Pastikan nomor DO dan tanda tangan terbaca. Ukuran foto maksimal 12 MB.</p>
+            <button type="submit">Kirim POD</button>
+          </form>
+        </section>
+      </main></body>
+    </html>
+  </template>
+</odoo>
