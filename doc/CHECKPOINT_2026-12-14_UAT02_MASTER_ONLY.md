@@ -159,3 +159,7 @@ After the successful Design B activation on the dedicated internet runtime, the 
 ## 2026-Dec-15 WIB — PP1/PP2 menu visibility needs separate verification
 
 The owner clarified that the earlier general menu acceptance did not include observing Antrean PP1/PP2. The menu is currently reported absent in UAT-02. The runtime activation and HTTP 200 evidence remain valid. The expected menu is under SEBELUM PRODUKSI and gated by YA Packing - Admin Konsolidasi. Verify the live menu and parent records, linked server action, and the operator's effective group in the UAT database before any change. Source status and menu visibility are separate. No new deployment or permission change has been performed.
+
+## 2026-Dec-15 WIB — PP1/PP2 per-account access review on hold
+
+The live query confirmed the PP1/PP2 queue and its immediate parent are active on UAT-02, and an active Administrator has effective Packing Admin membership. The owner confirmed Antrean PP1/PP2 opens with one account and is absent from the menu for other users. The owner deferred the access review to address a higher-priority issue. No roles were changed. Resume by identifying which accounts are intended to operate PP1/PP2 and verifying their group access.
