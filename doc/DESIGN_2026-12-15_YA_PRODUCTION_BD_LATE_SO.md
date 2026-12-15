@@ -186,4 +186,10 @@ Bila perlu menguji batas BD dengan data yang sama, ganti Qty Draft menjadi 100 t
 
 Owner menunjukkan Qty Draft 100 pcs untuk SKU 10040 pada skenario §10.6. SO Confirmed tetap 20. Produksi 250 → 250, RO Paket 0, jatah RO Toko 45 → 45, surplus resep 85 → 0, BD masuk MO1 100 → 85, total cadangan 185 → 85. Sisa SO 130 terdiri dari cadangan 85 dan jatah RO Toko 45. Status Tanpa tambah produksi sesuai. Hanya proyeksi Draft sebelum PP1, tidak membuktikan Confirm atau mutasi stok. Jangan mengulang kedua kasus.
 
-Batas berikutnya bila data tetap sama — Qty Draft 200 menghabiskan cadangan 185 lalu mengurangi jatah RO sebesar 15 menjadi 30. Permintaan asli RO tetap 45. Belum diuji di GUI.
+Batas berikutnya bila data tetap sama — Qty Draft 200 menghabiskan cadangan 185 lalu mengurangi jatah RO sebesar 15 menjadi 30. Permintaan asli RO tetap 45. Hasil tercatat di §10.8.
+
+### 10.8. DEV — GUI Quotation Qty 200 PASS
+
+15 Des 2026, odoo19c, erp-yussyakmal-mrp-test-RO_SO, tampilan 1ec5028. Owner menunjukkan proyeksi Draft SKU 10040 untuk 2026-Dec-25 S1 ASN. RO masih terbuka. SO Confirmed 20 ditambah Draft 200 menghasilkan proyeksi SO 220. Surplus resep 85 dan BD 100 habis. Sisa 15 diambil dari jatah RO Toko 45 → 30, permintaan asli tetap 45. RO Paket 0. Produksi tetap 250, status Tanpa tambah produksi. Seluruh sisa SO 30 berasal dari jatah toko. Belum menguji Confirm atau mutasi stok.
+
+Berikutnya uji Draft 231 pada data yang sama tanpa Confirm. Total 251 melampaui Max 250 sebesar 1 pcs. Harapan status Melebihi Max.
