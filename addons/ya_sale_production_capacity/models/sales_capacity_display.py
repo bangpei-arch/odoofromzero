@@ -93,6 +93,7 @@ class SaleOrderCapacityDisplay(models.Model):
         else:
             facts=read_pp1_sources(self.env,day,slot,self.company_id)
         base={r["product_id"]:r for r in facts["sku_forecasts"]}
+        show_bd=any(base.get(item["product_id"],{}).get("bd_requested",0) for item in preview["capacity"])
         rows=[]
         allocation_rows=[]
         for r in preview["capacity"]:
@@ -125,7 +126,8 @@ class SaleOrderCapacityDisplay(models.Model):
                 surplus_key="theoretical_extra_not_automatically_allocated"
             else:
                 def forecast(so):
-                    return plan_pp1(confirmed_so_qty=so,bom_output=r["bom_output"],**common)
+                    return plan_pp1(confirmed_so_qty=so,bom_output=r["bom_output"],
+                                    bd_qty=ro.get("bd_requested",0),**common)
                 output_key="forecast_mo1_qty"
                 surplus_key="forecast_unallocated_surplus"
             before=forecast(prior)
@@ -145,12 +147,29 @@ class SaleOrderCapacityDisplay(models.Model):
                          0 if closed else available,draft,remaining if not closed else "—",status))
             def transition(key):
                 return "%s → %s"%(before[key],after[key]) if after is not None else "%s → —"%before[key]
-            allocation_rows.append((label,transition(output_key),maximum-out,
-                pkg,transition("forecast_ro_package_covered"),store,
-                transition("forecast_ro_store_covered"),transition(surplus_key)))
+            details=(label,transition(output_key),maximum-out,
+                     pkg,transition("forecast_ro_package_covered"),store,
+                     transition("forecast_ro_store_covered"))
+            if show_bd:
+                if batch:
+                    # Historical PP1 contribution is already in MO1, never add it again.
+                    details+=(ro.get("bd_included",0),)
+                else:
+                    # Other SKUs in a mixed quotation may have no BD at all.
+                    for projection in (before,after):
+                        if projection is not None:
+                            projection.setdefault("bd_included",0)
+                            projection.setdefault("rounding_surplus",projection[surplus_key])
+                    details+=(transition("bd_included"),transition("rounding_surplus"))
+            allocation_rows.append(details+(transition(surplus_key),))
         result=note("SO dapat mengambil sisa jatah RO tanpa menambah produksi. "
                     "Tersedia SO = sisa kapasitas produksi + sisa jatah RO Paket + sisa jatah RO Toko + surplus. "
                     "Angka adalah proyeksi per SKU, bukan stok fisik.")
+        if show_bd:
+            result=note("Tersedia SO = sisa kapasitas produksi + jatah RO Paket dan RO Toko + total cadangan. "
+                        + ("BD saat PP1 sudah masuk MO1. Total cadangan menunjukkan sisa proyeksi saat ini."
+                           if batch else "Total cadangan = BD masuk MO1 + surplus pembulatan resep.")
+                        + " Semua angka merupakan proyeksi.")
         if clock["special_cutoff_id"]:
             result+=note("Special Cutoff berlaku untuk tanggal dan slot ini.")
         if not clock["ro_closed"]:
@@ -160,9 +179,13 @@ class SaleOrderCapacityDisplay(models.Model):
         result+=table(("SKU / Nama Produk","Planning Max","SO Confirmed","Sisa Jatah RO Toko",
             "Tersedia SO","SO Ini","Sisa SO Setelah","Status"),rows)
         result+=Markup("<h5>Rincian Kapasitas dan Jatah RO</h5>")
-        result+=table(("SKU / Nama Produk","Produksi sebelum → sesudah","Sisa Kapasitas Produksi",
-            "Permintaan RO Paket","Jatah RO Paket sebelum → sesudah","Permintaan RO Toko",
-            "Jatah RO Toko sebelum → sesudah","Surplus sebelum → sesudah"),allocation_rows)
+        headers=("SKU / Nama Produk","Produksi sebelum → sesudah","Sisa Kapasitas Produksi",
+                 "Permintaan RO Paket","Jatah RO Paket sebelum → sesudah","Permintaan RO Toko",
+                 "Jatah RO Toko sebelum → sesudah")
+        if show_bd:
+            headers+=(("BD saat PP1",) if batch else ("BD masuk MO1 (awal → akhir)", "Surplus resep (awal → akhir)"))
+        result+=table(headers+(("Total cadangan (awal → akhir)" if show_bd else "Surplus sebelum → sesudah"),),
+                      allocation_rows)
         if preview["package_qty"]:
             result+=note("Paket dihitung berdasarkan kebutuhan komponen dapur; stok komponen PCK belum diverifikasi.")
         return result

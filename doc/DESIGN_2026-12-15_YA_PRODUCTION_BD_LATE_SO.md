@@ -159,3 +159,13 @@ Menutup kendala §10.1. Jangan ulang installer atau QA tersebut. Berikutnya veri
 ### 10.3. DEV — GUI BD diterima owner, uji RO Toko berlanjut
 
 15 Desember 2026 WIB. Owner menyatakan BD sudah lolos dan sedang mencoba RO Toko. Pertahankan fungsi BD yang diterima. Pesan validasi format Planning muncul saat file RO dimasukkan ke import Planning. Gunakan RO Toko → Upload RO Baru. Hasil Confirm RO dan angka gabungan RO dengan BD di Review PP1 untuk siklus ini belum dilaporkan. Tidak perlu mengulang BD, melakukan Closing atau menerbitkan MO untuk memeriksa review.
+
+### 10.4. Quotation sebelum PP1 — proyeksi BD, source siap, DEV pending
+
+Owner melaporkan upload RO berhasil dari menu yang sesuai. Pada ASN 2026-Dec-25 S1, SKU 10040, owner menunjukkan BD Confirmed 100 pcs dan Max 250. Layar Sales menunjukkan SO Confirmed 20, RO biasa 45, RO Paket 0 dan SO ini 1. Tampilan Draft menghitung ulang plan_pp1 tanpa bd_qty meskipun sumber PP1 dan simulasi saat konfirmasi sudah memakainya.
+
+Koreksi hanya pada sales_capacity_display.py. Proyeksi sebelum PP1 menggunakan bd_requested dari sumber yang sama dan memperlihatkan BD masuk MO1 serta surplus pembulatan dalam total cadangan. Setelah PP1 tampilkan kontribusi BD historis tanpa menambahkannya lagi pada MO1. Tidak mengubah batas SO, Confirm, reservasi, Closing, DO atau alur tanpa BD.
+
+Uji lokal fungsi tampilan dengan data pengganti ORM, aturan aktual dan MarkupSafe pada main dan salinan DEV berhasil. Harapan untuk contoh jika BoM 250 dan data tetap sama adalah BD 100 → 100, surplus resep 85 → 84, cadangan 185 → 184, Tersedia SO 230 dan Sisa SO Setelah 229. Uji pembeda Max 500, resep 250, BD 185 dengan SO dan RO yang sama menghasilkan produksi 250 → 500. Uji juga BD terpotong, baris campuran, slot tutup, melebihi Max, sesudah PP1 dan hasil identik tanpa BD. Uji shell syntax dan penerapan patch pada salinan sumber DEV lulus. Belum diuji di Odoo langsung.
+
+Jalankan script/update_bd_sales_display_dev_ya.sh --apply hanya di odoo19c. Salinan sumber otomatis dan restart odoo19, tanpa upgrade modul. Setelah DEV_BD_SALES_DISPLAY_UPDATED, muat ulang quotation Draft, periksa rincian tanpa melakukan Confirm untuk tes ini. Tidak perlu mengulang BD atau RO.
