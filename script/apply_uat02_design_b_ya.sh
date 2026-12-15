@@ -24,6 +24,14 @@ if [[ $(db_sql -c "SELECT count(*) FROM ir_config_parameter WHERE key = 'ya.desi
     exit 2
 fi
 
+native_addons=/opt/odoo-uat02/odoo/addons
+for module in loyalty pos_discount pos_loyalty pos_sale_loyalty sale_loyalty; do
+    if [[ ! -f "$native_addons/$module/__manifest__.py" ]]; then
+        printf 'STOP: staged native source is missing: %s\n' "$module" >&2
+        exit 2
+    fi
+done
+
 cd "$stage"
 current=$(sha256sum -- ya_store_ro/models/packing_lock.py)
 if [[ $current == '6c90ddba9d7454ef4da34738720ecdb4ee2714d34a19af8463dea6909656fa0a  ya_store_ro/models/packing_lock.py' ]]; then
@@ -718,9 +726,17 @@ from odoo.modules.module import Manifest
 if env.cr.dbname != 'uat-02':
     raise SystemExit('Unexpected database during UAT preflight.')
 env.cr.execute('SET TRANSACTION READ ONLY')
-installed = set(env['ir.module.module'].search([('state', '=', 'installed')]).mapped('name'))
-if len(installed) != 117 or installed - env.registry._init_modules:
-    raise SystemExit('Installed modules did not all load during UAT preflight.')
+modules = env['ir.module.module'].search([('state', '=', 'installed')])
+installed = set(modules.mapped('name'))
+supplement = {'loyalty', 'pos_discount', 'pos_loyalty', 'pos_sale_loyalty', 'sale_loyalty'}
+missing = installed - env.registry._init_modules
+if len(installed) != 122 or supplement - installed or missing:
+    raise SystemExit(f'UAT preflight expected 122 installed modules; found {len(installed)}, not loaded: {sorted(missing)}.')
+for module in modules:
+    manifest = Manifest.for_addon(module.name, display_warning=False)
+    if not manifest or manifest.version != module.latest_version:
+        raise SystemExit(f'Installed and staged versions differ for {module.name}: '
+                         f'database={module.latest_version}, source={manifest.version if manifest else "missing"}')
 for name in (
     'ya_store_ro', 'ya_sale_production_capacity', 'ya_capacity_reporting',
     'ya_mo_component_consumption', 'ya_mo_scrap_navigation',
@@ -728,7 +744,7 @@ for name in (
     manifest = Manifest.for_addon(name)
     if not manifest or not Path(manifest.path).parent.parent.name.startswith('preflight.'):
         raise SystemExit(f'UAT preflight did not load candidate module: {name}')
-print('UAT02_DESIGN_B_REGISTRY_PREFLIGHT_PASS')
+print('UAT02_DESIGN_B_REGISTRY_PREFLIGHT_PASS: 122 installed modules')
 PYTHON
 armed=1
 patch --batch --forward --fuzz=0 -p1 < "$work/changes.patch"
