@@ -155,3 +155,7 @@ No module installation was part of this operation. It restarted the dedicated `o
 ## 2026-Dec-15 WIB — Internet UAT-02 menus accepted
 
 After the successful Design B activation on the dedicated internet runtime, the owner confirmed that all menus can be opened in UAT-02. This closes the menu-access check, including the previously reported P1/P2 issue at owner report level. No repeat deployment or menu test is needed. Transaction posting, role-by-role testing, and department sign-off have not been reported.
+
+## 2026-Dec-15 WIB — PP1/PP2 menu visibility needs separate verification
+
+The owner clarified that the earlier general menu acceptance did not include observing Antrean PP1/PP2. The menu is currently reported absent in UAT-02. The runtime activation and HTTP 200 evidence remain valid. The expected menu is under SEBELUM PRODUKSI and gated by YA Packing - Admin Konsolidasi. Verify the live menu and parent records, linked server action, and the operator's effective group in the UAT database before any change. Source status and menu visibility are separate. No new deployment or permission change has been performed.
