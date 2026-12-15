@@ -2,7 +2,7 @@
 from math import isfinite
 
 ISSUE_TOKEN = object()
-DEFAULT_MODE = {"mr1": "full", "mr2": "shortage"}
+DEFAULT_MODE = {"mr1": "full", "mr2": "shortage", "mr3": "shortage"}
 
 
 def stage_quantity(mode, gross, physical, reserved, own_reserved,

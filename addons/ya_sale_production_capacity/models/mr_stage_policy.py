@@ -16,7 +16,7 @@ from .consolidation_cutoff_gate import current_clock
 from .mr_stage_rules import DEFAULT_MODE, ISSUE_TOKEN, stage_quantity
 
 MODES = [("full","Full Requirement"),("shortage","Shortage Requirement")]
-STAGES = [("mr1","Material Requirement 1"),("mr2","Material Requirement 2")]
+STAGES = [("mr1","Material Requirement 1"),("mr2","Material Requirement 2"),("mr3","Material Requirement 3")]
 OPEN = ("waiting","confirmed","partially_available","assigned")
 
 
@@ -69,7 +69,7 @@ class MrStageDecision(models.Model):
     @api.model_create_multi
     def create(self,vals_list):
         if not design_b_enabled(self.env) or self.env.context.get("_ya_mr_issue_token") is not ISSUE_TOKEN:
-            raise UserError(_("Gunakan Siapkan MR1 / MR2."))
+            raise UserError(_("Gunakan Siapkan MR1 / MR2 / MR3."))
         return super().create(vals_list)
 
     def write(self,vals):
@@ -91,7 +91,7 @@ class PackingBatchMRPolicy(models.Model):
     def _ya_mr_decision_for_issue(self,stage):
         self.ensure_one()
         if self.env.context.get("_ya_mr_issue_token") is not ISSUE_TOKEN:
-            raise UserError(_("Gunakan Siapkan MR1 / MR2 dan Terbitkan."))
+            raise UserError(_("Gunakan Siapkan MR1 / MR2 / MR3 dan Terbitkan."))
         decision=self._ya_mr_stage_decision(stage)
         if len(decision)!=1 or decision.id!=self.env.context.get("_ya_mr_decision_id"):
             raise UserError(_("Keputusan MR tidak sesuai tahap/batch."))
@@ -102,6 +102,8 @@ class PackingBatchMRPolicy(models.Model):
         if stage=="mr1":
             return self._mr_related_native_pickings()
         finals=self.env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",self.id)])
+        if stage=="mr3":
+            return self.env["stock.picking"].search([("ya_mr3_release_id","in",finals.p3_ids.ids)])
         return self.env["stock.picking"].search([
             "|",("ya_mr2_finalization_id","in",finals.ids),
             ("ya_mo2_material_release_line_id","in",finals.line_ids.ids)])
@@ -122,8 +124,8 @@ class PackingBatchMRPolicy(models.Model):
         self._mr_guard()
         if not self.env.user.has_group("stock.group_stock_manager"):
             raise UserError(_("Inventory Administrator diperlukan untuk menerbitkan MR."))
-        if stage=="mr2" and not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
-            raise UserError(_("Packing Admin diperlukan untuk MR2."))
+        if stage in ("mr2","mr3") and not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
+            raise UserError(_("Admin Packing diperlukan untuk MR2 dan MR3."))
         if current_clock(self.env,self.delivery_date,self.slot)["expired"]:
             raise UserError(_("Tanggal kirim terlewati. Jangan buat permintaan bahan baru."))
 
@@ -162,6 +164,13 @@ class PackingBatchMRPolicy(models.Model):
             facts=final._ya_pp2_frozen_facts()
             mos=final.line_ids.mapped("mo_id").with_env(self.env)
             qkey="mo2_increment_due_to_so_only"
+            if stage=="mr3":
+                final=final.p3_ids
+                if len(final)!=1:
+                    raise UserError("Terbitkan P3 dahulu.")
+                facts=final._verified()
+                mos=final.line_ids.mo_id.with_env(self.env)
+                qkey="mo3_qty"
         expected={r["product_id"]:r for r in facts["sku_forecasts"] if r[qkey]>0}
         if not mos:
             raise UserError(_("Tidak ada MO tambahan untuk tahap ini."))
@@ -228,6 +237,7 @@ class PackingBatchMRPolicy(models.Model):
                 ("state","not in",["done","cancel"]),
                 "|",("state","in",OPEN),
                 "|",("picking_id.ya_mr_batch_id","!=",False),
+                    "|",("picking_id.ya_mr3_release_id","!=",False),
                     ("picking_id.ya_mr2_finalization_id","!=",False)])
             def demands(moves):
                 out=defaultdict(float)
@@ -323,6 +333,12 @@ class MrStageWizard(models.TransientModel):
                     guarded.action_mr_generate_native_transfers()
                 else:
                     guarded._mr_store_snapshot(guarded._mr_calculate_wizard())
+            elif positive and self.stage=="mr3":
+                release=self.env["ya.p3.release"].sudo().search([("pp2_id.batch_id","=",batch.id)])
+                release._verified()
+                lines=release.line_ids.with_env(guarded.env)
+                for wh in lines.mo_id.picking_type_id.warehouse_id.sorted("id"):
+                    lines.filtered(lambda l:l.mo_id.picking_type_id.warehouse_id==wh)[:1]._create_mr3()
             elif positive:
                 guarded.action_mr2_generate_native_transfers()
             self.env.invalidate_all()

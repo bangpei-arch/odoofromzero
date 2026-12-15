@@ -84,6 +84,8 @@ class ConsolidationTimerQueue(models.Model):
             ("ya_pp2_design_b_snapshot", "!=", False)])
         frozen = {}
         for final in finals:
+            if final.sudo().p3_ids or final.batch_id.ya_pp1_design_b_snapshot["facts"]["company_id"] != self.env.company.id:
+                continue
             facts = final._ya_pp2_frozen_facts()
             frozen[final.delivery_date, final.slot] = {
                 row["ledger_id"] for row in facts["so_ledger_rows"]}
@@ -100,7 +102,7 @@ class ConsolidationTimerQueue(models.Model):
         return dict(type="ir.actions.act_window", name="Antrian P3 to MO3",
                     res_model="ya.sale.capacity.reservation", view_mode="list",
                     views=[(view.id, "list")], domain=[("id", "in", ids)],
-                    help="<p>Belum ada SO terkonfirmasi di luar P2. Penerbitan MO3 belum tersedia.</p>")
+                    help="<p>Belum ada SO terkonfirmasi di luar P2.</p>")
 
     @api.model
     def _refresh_demand_queue(self):

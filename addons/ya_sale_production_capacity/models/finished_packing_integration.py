@@ -51,7 +51,7 @@ class PackingBatchFinishedIntegration(models.Model):
         action=super().action_ya_fg_open_transfers()
         if design_b_enabled(self.env) and self.ya_pp1_design_b_snapshot:
             finals=self.env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",self.id)])
-            ids=(self.ya_fg_transfer_ids.ids+finals.line_ids.ya_mo2_fg_picking_ids.ids)
+            ids=(self.ya_fg_transfer_ids.ids+finals.line_ids.ya_mo2_fg_picking_ids.ids+finals.p3_ids.line_ids.ya_mo2_fg_picking_ids.ids)
             action["domain"]=[("id","in",ids)]
         return action
 
@@ -115,9 +115,13 @@ class PackingBatchFinishedIntegration(models.Model):
             final=self.env["ya.sale.mo2.finalization"].search([("batch_id","=",self.id)])
             if len(final)!=1 or not final.ya_pp2_design_b_snapshot:
                 raise UserError(_("Finalisasi PP2 dahulu sebelum handoff ke Packing."))
-            pp2=final._ya_pp2_frozen_facts()
+            pp2=final._packing_facts()
+            live=self.env["ya.sale.capacity.reservation"].sudo().search([
+                ("delivery_date","=",self.delivery_date),("slot","=",self.slot)])
+            if set(live.ids)!={r["ledger_id"] for r in pp2["so_ledger_rows"]}:
+                raise UserError("Masih ada SO tambahan. Terbitkan P3 sebelum transfer ke Packing.")
             forecasts={r["product_id"]:r for r in pp2["sku_forecasts"]}
-            existing=self.ya_fg_transfer_ids|final.line_ids.ya_mo2_fg_picking_ids
+            existing=self.ya_fg_transfer_ids|final.line_ids.ya_mo2_fg_picking_ids|final.p3_ids.line_ids.ya_mo2_fg_picking_ids
             if existing:
                 # Never regenerate an incomplete previously issued handoff.
                 if not self.ya_store_delivery_ids and not self.ya_package_assembly_mo_ids:
@@ -132,15 +136,15 @@ class PackingBatchFinishedIntegration(models.Model):
                 "ya_finished_packing_transfer.exclude_sku_codes","11076") or "").split(",") if x.strip())
             # Check both waves before issuing anything; current Design B
             # final supply rejects discrepancies and WIP. Do not skip a MO.
-            proof_by_wave={"MO1":[],"MO2":[]}
+            proof_by_wave={"MO1":[],"MO2":[],"MO3":[]}
             by_kitchen_sku=defaultdict(list)
-            for wave,lines in (("MO1",self.line_ids),("MO2",final.line_ids)):
+            for wave,lines in (("MO1",self.line_ids),("MO2",final.line_ids),("MO3",final.p3_ids.line_ids)):
                 for line in lines:
                     mo=line.mo_id
                     product=mo.product_id
                     fact=forecasts[product.id]
                     route=fact["kitchen_route"]
-                    qty=fact["preexisting_mo1_qty"] if wave=="MO1" else line.qty_mo2
+                    qty=fact["preexisting_mo1_qty"] if wave=="MO1" else line.qty_mo3 if wave=="MO3" else line.qty_mo2
                     finished=mo.move_finished_ids.filtered(lambda m:m.product_id==product)
                     if (mo.state!="done" or not finished or product.default_code in excluded
                             or product.tracking!="none" or not product.is_storable
@@ -149,7 +153,7 @@ class PackingBatchFinishedIntegration(models.Model):
                             or mo.location_dest_id.id!=route["destination_id"]
                             or mo.location_src_id.id!=route["source_id"]
                             or any(m.state!="done" or m.location_dest_id!=mo.location_dest_id for m in finished)):
-                        raise UserError(_("Semua MO1/MO2 harus Done sesuai rute asli: %s") % mo.name)
+                        raise UserError(_("Semua MO1/MO2/MO3 harus Done sesuai rute asli: %s") % mo.name)
                     actual=sum(m.product_uom._compute_quantity(m.quantity,product.uom_id,round=False)
                                for m in finished)
                     planned=mo.product_uom_id._compute_quantity(mo.product_qty,product.uom_id,round=False)
@@ -178,6 +182,10 @@ class PackingBatchFinishedIntegration(models.Model):
                 super().action_ya_fg_move_to_packing()
             else:
                 self._ya_fg_create_net_mo1_pickings(proof_by_wave["MO1"])
+            for line in final.p3_ids.line_ids:
+                picking=line._create_fg3()
+                if picking:
+                    self._ya_fg_validate_native_picking(picking,picking.move_ids)
             for line in final.line_ids:
                 picking=line._ya_create_mo2_fg_transfer()
                 if picking:

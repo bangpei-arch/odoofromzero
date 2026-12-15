@@ -16,7 +16,7 @@ def read_final_packing_demand(batch):
     env=batch.env
     pp1=batch._ya_pp1_frozen_facts()
     final=env["ya.sale.mo2.finalization"].sudo().browse(supply["finalization_id"])
-    pp2=final._ya_pp2_frozen_facts()
+    pp2=final._packing_facts()
     company=env.company
     domain=[("delivery_date","=",batch.delivery_date),("slot","=",batch.slot)]
     plans=env["ya.production.planning"].sudo().search(domain+[("state","=","published")])

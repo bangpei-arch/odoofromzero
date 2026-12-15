@@ -50,13 +50,15 @@ class FinishedPackingDisplay(models.Model):
             pp2=len(final)==1 and bool(final.ya_pp2_design_b_snapshot)
             mo1=batch.line_ids.mapped("mo_id")
             mo2=final.line_ids.mapped("mo_id").with_env(self.env) if pp2 else self.env["mrp.production"]
-            mos=mo1|mo2
+            mo3=final.p3_ids.line_ids.mo_id.with_env(self.env) if pp2 else self.env["mrp.production"]
+            mos=mo1|mo2|mo3
             batch.ya_fg_mo1_count=len(mo1)
             batch.ya_fg_mo2_count=len(mo2)
             batch.ya_fg_total_mo_count=len(mos)
             batch.ya_fg_total_kitchen_count=len(mos.mapped("picking_type_id.warehouse_id"))
             picks=batch.ya_fg_transfer_ids
             if pp2:
+                picks|=final.p3_ids.line_ids.ya_mo2_fg_picking_ids.with_env(self.env)
                 picks|=final.line_ids.ya_mo2_fg_picking_ids.with_env(self.env)
             batch.ya_fg_all_transfer_count=len(picks)
             rows=[]
@@ -67,7 +69,7 @@ class FinishedPackingDisplay(models.Model):
             net_rows=defaultdict(list)
             pck=self.env['stock.warehouse'].sudo().search([('code','=','PCK'),('company_id','=',self.env.company.id)])
             receipt_cache={}
-            for wave,wave_mos in (("MO1",mo1),("MO2",mo2)):
+            for wave,wave_mos in (("MO1",mo1),("MO2",mo2),("MO3",mo3)):
                 for mo in wave_mos.sorted(key=lambda m:(m.picking_type_id.warehouse_id.id,m.product_id.id,m.id)):
                     prod=mo.product_id
                     wh=mo.picking_type_id.warehouse_id
@@ -82,7 +84,8 @@ class FinishedPackingDisplay(models.Model):
                     if wave=="MO1":
                         linked=picks.filtered(lambda p:p.ya_fg_batch_id==batch and p.ya_fg_kitchen_id==wh)
                     else:
-                        linked=final.line_ids.filtered(lambda l:l.mo_id.id==mo.id).ya_mo2_fg_picking_ids.with_env(self.env)
+                        lines=final.p3_ids.line_ids if wave=="MO3" else final.line_ids
+                        linked=lines.filtered(lambda l:l.mo_id.id==mo.id).ya_mo2_fg_picking_ids.with_env(self.env)
                     received=0
                     transfer_status=", ".join("%s (%s)"%(p.name,p.state) for p in linked) or _("Belum transfer")
                     if linked:
@@ -156,8 +159,8 @@ class FinishedPackingDisplay(models.Model):
         final=self._ya_fg_display_final()
         ids=self.line_ids.mapped("mo_id").ids
         if len(final)==1 and final.ya_pp2_design_b_snapshot:
-            ids+=final.line_ids.mapped("mo_id").ids
-        return dict(type="ir.actions.act_window",name=_("MO1 dan MO2"),
+            ids+=final.line_ids.mapped("mo_id").ids+final.p3_ids.line_ids.mo_id.ids
+        return dict(type="ir.actions.act_window",name=_("MO1, MO2 dan MO3"),
             res_model="mrp.production",view_mode="list,form",domain=[("id","in",ids)],
             context={"create":False},target="current")
 

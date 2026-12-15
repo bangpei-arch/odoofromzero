@@ -24,6 +24,7 @@ class ManufacturingProductionNavigation(models.Model):
         # because production operators need not have Packing Admin ACL.
         lines = self.env["ya.sale.mo2.release.line"].sudo().search([
             ("mo_id.company_id", "in", self.env.companies.ids)])
+        extra = self.env["ya.p3.line"].sudo().search([("mo_id.company_id","in",self.env.companies.ids)])
         action["domain"] = ["|", ("ya_packing_batch_line_id", "!=", False),
-                            ("id", "in", lines.mapped("mo_id").ids)]
+                            ("id", "in", lines.mapped("mo_id").ids + extra.mo_id.ids)]
         return action

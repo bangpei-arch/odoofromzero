@@ -81,7 +81,7 @@ def read_final_packing_kitchen_supply(batch):
     finals=env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",batch.id)])
     require(len(finals)==1,"PP2 must be finalized")
     final=finals[0]
-    pp2=final._ya_pp2_frozen_facts()
+    pp2=final._packing_facts()
     require(not (batch.ya_store_delivery_ids or batch.ya_package_assembly_mo_ids
                  or batch.allocation_ids),"Final Packing already started")
     pck=env["stock.warehouse"].sudo().search([
@@ -163,21 +163,23 @@ def read_final_packing_kitchen_supply(batch):
         for pid,qty in actual.items():
             receipts[pid]+=qty
             proofs.append(dict(wave="MO1",picking_id=picking.id,product_id=pid,qty=qty))
-    for line in final.line_ids:
+    for line in [*final.line_ids, *final.p3_ids.line_ids]:
+        third=line._name=="ya.p3.line"
+        link="ya_mo3_fg_release_line_id" if third else "ya_mo2_fg_release_line_id"
         pid=line.product_id.id
         fact=forecasts[pid]
         picking=line.ya_mo2_fg_picking_ids
         require(len(picking)<=1,"Duplicate MO2 picking")
-        qty=output(line.mo_id,fact,line.qty_mo2,picking)
+        qty=output(line.mo_id,fact,line.qty_mo3 if third else line.qty_mo2,picking)
         if not qty:
             require(not picking,"Unexpected picking for zero MO2 net")
             continue
         require(len(picking)==1 and not picking.ya_fg_batch_id
-                and picking.ya_mo2_fg_release_line_id==line,"MO2 PCK receipt missing")
+                and picking[link]==line,"MO2 PCK receipt missing")
         require(picking_qty(picking,line.mo_id.picking_type_id.warehouse_id)=={pid:qty},
                 "MO2 receipt differs from DONE output")
         receipts[pid]+=qty
-        proofs.append(dict(wave="MO2",picking_id=picking.id,product_id=pid,qty=qty))
+        proofs.append(dict(wave="MO3" if third else "MO2",picking_id=picking.id,product_id=pid,qty=qty))
     require(bool(proofs),"No positive native PCK receipt; all-zero handoff not released")
     rows=[]
     for pid,fact in sorted(forecasts.items()):

@@ -64,6 +64,8 @@
         <field name="order_id" string="SO setelah P2"/>
         <field name="product_id" string="Produk"/>
         <field name="qty_required" string="Kebutuhan SO"/>
+        <field name="p3_increment" string="Tambahan Produksi"/>
+        <button name="action_review_p3" type="object" string="Tinjau Seluruh Slot"/>
       </list>
     </field>
   </record>
@@ -100,4 +102,28 @@
             parent="ya_workflow_navigation.menu_ya_before_production"
             action="action_ya_consolidation_queue_refresh_p3" sequence="54"
             groups="ya_store_ro.group_ya_packing_admin"/>
+  <record id="view_ya_p3_review" model="ir.ui.view">
+    <field name="name">ya.p3.review.form</field>
+    <field name="model">ya.p3.review</field>
+    <field name="arch" type="xml">
+      <form string="Tinjau P3">
+        <field name="summary" nolabel="1"/>
+        <div class="alert alert-warning" role="alert">Setelah P3 terbit, SO baru hanya dapat memakai cadangan. Tidak ada produksi tambahan lagi untuk slot ini.</div>
+        <footer>
+          <button name="action_release" type="object" string="Terbitkan P3" class="btn-primary"/>
+          <button string="Batal" special="cancel"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="rule_p3_company" model="ir.rule">
+    <field name="name">P3 perusahaan aktif</field>
+    <field name="model_id" ref="model_ya_p3_release"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="rule_p3_line_company" model="ir.rule">
+    <field name="name">MO3 perusahaan aktif</field>
+    <field name="model_id" ref="model_ya_p3_line"/>
+    <field name="domain_force">[('mo_id.company_id','in',company_ids)]</field>
+  </record>
 </odoo>

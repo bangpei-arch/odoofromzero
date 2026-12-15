@@ -58,9 +58,23 @@
       </form>
     </field>
   </record>
+  <record id="view_ya_mr_stage_search" model="ir.ui.view">
+    <field name="name">ya.mr.stage.search</field>
+    <field name="model">ya.mr.stage.register</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="delivery_date"/>
+        <field name="slot"/>
+        <filter name="mr1" string="MR1" domain="[('stage','=','mr1')]"/>
+        <filter name="mr2" string="MR2" domain="[('stage','=','mr2')]"/>
+        <filter name="mr3" string="MR3" domain="[('stage','=','mr3')]"/>
+      </search>
+    </field>
+  </record>
   <record id="action_ya_mr_stage_register" model="ir.actions.act_window">
     <field name="name">Material Requirement</field>
     <field name="res_model">ya.mr.stage.register</field>
+    <field name="search_view_id" ref="view_ya_mr_stage_search"/>
     <field name="view_mode">list,form</field>
     <field name="view_id" ref="view_ya_mr_stage_register_list"/>
   </record>

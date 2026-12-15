@@ -11,7 +11,7 @@ from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from .pp1_native_sources import require, whole
 from .mo2_owner_so_first_rules import plan_so_first_only
 
-def read_pp2_forecast(batch, *, sales_preview=False):
+def read_pp2_forecast(batch, *, sales_preview=False, p3_final=None):
     batch.ensure_one()
     env = batch.env
     require(design_b_enabled(env), "Wrong database")
@@ -23,8 +23,11 @@ def read_pp2_forecast(batch, *, sales_preview=False):
     require(batch.state == "production_ok", "PP1 must be released")
     frozen = batch._ya_pp1_frozen_facts()
     require(frozen["company_id"] == env.company.id, "PP1 company mismatch")
-    require(not env["ya.sale.mo2.finalization"].sudo().search_count(
-        [("batch_id","=",batch.id)]), "PP2 already finalized")
+    finalized = env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",batch.id)])
+    if p3_final is None:
+        require(not finalized, "PP2 already finalized")
+    else:
+        require(finalized == p3_final and len(finalized)==1, "Hasil P2 tidak sesuai.")
     require(not (batch.ya_store_delivery_ids or batch.ya_package_assembly_mo_ids
                  or batch.ya_fg_transfer_ids), "Physical Packing already started")
     domain = [("delivery_date","=",batch.delivery_date),("slot","=",batch.slot)]
@@ -115,7 +118,7 @@ def read_pp2_forecast(batch, *, sales_preview=False):
                     and row.uom_id==product.uom_id and row.qty_production==qty1
                     and whole(mo.product_uom_id._compute_quantity(mo.product_qty,product.uom_id,round=False),pid)==qty1,
                     "MO1 invalid or changed; reconcile before PP2")
-            if mo.state=="done":
+            if mo.state=="done" and p3_final is None:
                 done=sum(m.product_uom._compute_quantity(m.quantity,product.uom_id,round=False)
                     for m in mo.move_finished_ids if m.state=="done" and m.product_id==product)
                 require(abs(done-qty1)<1e-9, "MO1 done output differs; reconcile before PP2")

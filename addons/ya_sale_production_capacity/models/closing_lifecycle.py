@@ -108,6 +108,8 @@ class ManufacturingClosingGate(models.Model):
             line=self.env["ya.sale.mo2.release.line"].sudo().browse()
             if not batch:
                 line=self.env["ya.sale.mo2.release.line"].sudo().search([("mo_id","=",mo.id)],limit=1)
+                if not line:
+                    line=self.env["ya.p3.line"].sudo().search([("mo_id","=",mo.id)])
                 batch=line.finalization_id.batch_id
             if not batch or not batch.ya_pp1_design_b_snapshot:
                 continue
@@ -124,6 +126,13 @@ class ManufacturingClosingGate(models.Model):
             # A stage decision is issued while MO2 is Confirmed. Prevent
             # skipping MR2 and discovering an unrecoverable missing decision
             # only at the finished-goods handoff. Existing legacy MR2 remains valid.
+            if line and line._name=="ya.p3.line":
+                line.finalization_id._verified()
+                if not batch._ya_mr_stage_decision("mr3"):
+                    raise UserError("Terbitkan MR3 sebelum menyelesaikan MO3.")
+                if any(p.state!="done" for p in line._ya_mr2_pickings()):
+                    raise UserError("Selesaikan transfer MR3 untuk dapur ini dahulu.")
+                continue
             if line and not batch._ya_mr_stage_decision("mr2") and not line._ya_mr2_pickings():
                 raise UserError(_("Siapkan dan terbitkan MR2 sebelum menyelesaikan MO2."))
 

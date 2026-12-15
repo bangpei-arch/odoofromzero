@@ -81,15 +81,31 @@ class SaleOrderCapacityDisplay(models.Model):
             used[r.planning_line_id.id]+=r.qty_required
         batch=self.env["ya.packing.batch"].sudo().search(domain)
         require(len(batch)<=1,"Batch Packing ganda; perlu rekonsiliasi.")
+        p3base={}
+        reserve_only=False
         closed=not clock["so_admission_allowed"]
         if batch:
             require(batch.ya_pp1_design_b_snapshot and batch.state=="production_ok",
                     "Batch lama belum direkonsiliasi dengan Fase 2.")
             facts=batch._ya_pp1_frozen_facts()
             require(facts["company_id"]==self.company_id.id,"Perusahaan batch tidak cocok.")
-            closed=closed or bool(self.env["ya.sale.mo2.finalization"].sudo().search_count(
-                [("batch_id","=",batch.id)])) or bool(batch.ya_store_delivery_ids or
-                batch.ya_package_assembly_mo_ids or any(t.state=="done" for t in batch.ya_fg_transfer_ids))
+            final=self.env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",batch.id)])
+            if final:
+                from .p3 import available as p3_open
+                from .p3_rules import plan, reserve
+                closed=not p3_open(final,clock)
+                reserve_only=bool(final.p3_ids)
+                if not closed:
+                    # Advisory draft reads must not advance the slot transaction fence.
+                    released=final._packing_facts()
+                    p3base={r["product_id"]:dict(r) for r in released["sku_forecasts"]}
+                    if not reserve_only:
+                        for row in p3base.values():
+                            row["preexisting_mo2_qty"]=row["mo2_increment_due_to_so_only"]
+                        for entry in ledger:
+                            target=p3base.setdefault(entry.product_id.id,{})
+                            target["mo3_qty"]=target.get("mo3_qty",0)+entry.p3_increment
+            closed=closed or bool(batch.ya_store_delivery_ids or batch.ya_package_assembly_mo_ids or batch.ya_fg_transfer_ids)
         else:
             facts=read_pp1_sources(self.env,day,slot,self.company_id)
         base={r["product_id"]:r for r in facts["sku_forecasts"]}
@@ -120,6 +136,10 @@ class SaleOrderCapacityDisplay(models.Model):
                                 mo.product_qty,product.uom_id,round=False)-qty1)<1e-9,
                             "MO1 berubah atau dibatalkan; perlu rekonsiliasi.")
                 def forecast(so):
+                    if final and not closed:
+                        prev=p3base.get(product.id,{})
+                        return plan(so,qty1,prev.get("preexisting_mo2_qty",0),r["bom_output"],
+                                    maximum,pkg,store,prev.get("mo3_qty",0))
                     return plan_so_first_only(confirmed_so_qty=so,existing_mo1_output=qty1,
                         existing_mo2_output=0,kitchen_bom_output=r["bom_output"],**common)
                 output_key="forecast_total_output"
@@ -138,9 +158,12 @@ class SaleOrderCapacityDisplay(models.Model):
             available=maximum-prior
             require(available==maximum-out+pkg_before+store_before+surplus,
                     "Komponen kapasitas tidak seimbang.")
+            if reserve_only and not closed:
+                available=reserve(p3base.get(product.id),prior,final._p3_losses(product))
+                remaining=available-draft
             # An invalid/closed draft must not show a fabricated after-allocation.
             after=forecast(prior+draft) if not closed and remaining>=0 else None
-            status=("Ditutup" if closed else "Melebihi Max" if remaining<0 else
+            status=("Ditutup" if closed else "Cadangan kurang" if reserve_only and remaining<0 else "Melebihi Max" if remaining<0 else
                     "Tanpa tambah produksi" if after[output_key]==out else "Tambah produksi")
             label=product.display_name+" ("+product.uom_id.name+")"
             rows.append((label,maximum,prior,store_before,
@@ -170,6 +193,8 @@ class SaleOrderCapacityDisplay(models.Model):
                         + ("BD saat PP1 sudah masuk MO1. Total cadangan menunjukkan sisa proyeksi saat ini."
                            if batch else "Total cadangan = BD masuk MO1 + surplus pembulatan resep.")
                         + " Semua angka merupakan proyeksi.")
+        if reserve_only:
+            result=note("P3 sudah terbit. Tersedia SO hanya mencakup cadangan tanpa produksi tambahan.")
         if clock["special_cutoff_id"]:
             result+=note("Special Cutoff berlaku untuk tanggal dan slot ini.")
         if not clock["ro_closed"]:

@@ -25,6 +25,8 @@ def design_b_batch(mo, product):
     batch=mo.ya_packing_batch_line_id.batch_id
     if not batch:
         line=mo.env["ya.sale.mo2.release.line"].search([("mo_id","=",mo.id)])
+        if not line:
+            line=mo.env["ya.p3.line"].search([("mo_id","=",mo.id)])
         if len(line)>1:
             raise UserError(_("Duplicate MO2 Scrap linkage."))
         batch=line.finalization_id.batch_id
@@ -82,11 +84,11 @@ class DesignBFinishedScrap(models.Model):
                 if (len(finals)!=1 or not finals.ya_pp2_design_b_snapshot
                         or batch.state!="production_ok" or mo.state!="done"
                         or scrap.state!="draft" or scrap.move_ids
-                        or batch.ya_fg_transfer_ids or finals.line_ids.ya_mo2_fg_picking_ids
+                        or batch.ya_fg_transfer_ids or finals.line_ids.ya_mo2_fg_picking_ids or finals.p3_ids.line_ids.ya_mo2_fg_picking_ids
                         or batch.ya_store_delivery_ids or batch.ya_package_assembly_mo_ids
                         or batch.allocation_ids):
                     raise UserError(_("FG Scrap dapur hanya setelah MO Done dan sebelum transfer Packing."))
-                pp2=finals._ya_pp2_frozen_facts()
+                pp2=finals._packing_facts()
                 rows=[r for r in pp2["sku_forecasts"] if r["product_id"]==product.id]
                 if len(rows)!=1:
                     raise UserError(_("MO Scrap outside frozen forecast."))
@@ -97,9 +99,11 @@ class DesignBFinishedScrap(models.Model):
                     planned=fact["preexisting_mo1_qty"]
                 else:
                     line=finals.line_ids.filtered(lambda l:l.mo_id.id==mo.id)
+                    if not line:
+                        line=finals.p3_ids.line_ids.filtered(lambda l:l.mo_id.id==mo.id)
                     if len(line)!=1:
                         raise UserError(_("MO2 Scrap linkage mismatch."))
-                    planned=line.qty_mo2
+                    planned=line.qty_mo3 if line._name=="ya.p3.line" else line.qty_mo2
                 company=mo.company_id
                 location=mo.location_dest_id
                 loss=self.env["stock.location"].sudo().search([
@@ -171,7 +175,7 @@ class DesignBManufacturingScrapAction(models.Model):
             raise UserError(_("Inventory User required for native Scrap."))
         finals=self.env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",batch.id)])
         if (len(finals)!=1 or not finals.ya_pp2_design_b_snapshot
-                or batch.ya_fg_transfer_ids or finals.line_ids.ya_mo2_fg_picking_ids
+                or batch.ya_fg_transfer_ids or finals.line_ids.ya_mo2_fg_picking_ids or finals.p3_ids.line_ids.ya_mo2_fg_picking_ids
                 or batch.ya_store_delivery_ids or batch.ya_package_assembly_mo_ids
                 or batch.allocation_ids):
             raise UserError(_("FG Scrap dapur hanya sebelum transfer Packing."))

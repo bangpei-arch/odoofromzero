@@ -20,7 +20,7 @@ class MrStageRegister(models.Model):
     delivery_date = fields.Date(readonly=True)
     delivery_date_label = fields.Char(readonly=True)
     slot = fields.Selection([("S1","S1 - 05.00 WIB"),("S2","S2 - 09.00 WIB"),("S3","S3 - 11.00 WIB")], readonly=True)
-    stage = fields.Selection([("mr1","MR1"),("mr2","MR2")], readonly=True)
+    stage = fields.Selection([("mr1","MR1"),("mr2","MR2"),("mr3","MR3")], readonly=True)
     mo_count = fields.Integer(compute="_compute_stage")
     kitchen_count = fields.Integer(compute="_compute_stage")
     transfer_count = fields.Integer(compute="_compute_stage")
@@ -54,6 +54,15 @@ class MrStageRegister(models.Model):
              WHERE b.state='production_ok' AND f.ya_pp2_design_b_snapshot IS NOT NULL
                AND b.ya_pp1_design_b_snapshot->'facts'->>'company_id' IS NOT NULL
                AND EXISTS (SELECT 1 FROM ya_sale_mo2_release_line l WHERE l.finalization_id=f.id)
+            UNION ALL
+            SELECT 1073741824::bigint + b.id, b.id, f.id,
+                   (b.ya_pp1_design_b_snapshot->'facts'->>'company_id')::integer,
+                   b.delivery_date, to_char(b.delivery_date,'YYYY-Mon-DD'), b.slot, 'mr3'::varchar,
+                   'MR3 / ' || to_char(b.delivery_date,'YYYY-Mon-DD') || ' / ' || b.slot
+              FROM ya_packing_batch b JOIN ya_sale_mo2_finalization f ON f.batch_id=b.id
+             WHERE b.state='production_ok' AND f.ya_pp2_design_b_snapshot IS NOT NULL
+               AND b.ya_pp1_design_b_snapshot->'facts'->>'company_id' IS NOT NULL
+               AND EXISTS (SELECT 1 FROM ya_p3_release p JOIN ya_p3_line l ON l.finalization_id=p.id WHERE p.pp2_id=f.id)
         """)
 
     def _guard(self):
@@ -74,6 +83,7 @@ class MrStageRegister(models.Model):
                 continue
             batch=row.batch_id
             mos=(batch.line_ids.mapped("mo_id") if row.stage=="mr1"
+                 else row.final_id.sudo().p3_ids.line_ids.mo_id if row.stage=="mr3"
                  else row.final_id.sudo().line_ids.mapped("mo_id"))
             row.mo_count=len(mos)
             row.kitchen_count=len(mos.mapped("picking_type_id.warehouse_id"))
@@ -99,6 +109,7 @@ class MrStageRegister(models.Model):
                 continue
             batch=row.batch_id
             mos=(batch.line_ids.mapped("mo_id") if row.stage=="mr1"
+                 else row.final_id.sudo().p3_ids.line_ids.mo_id if row.stage=="mr3"
                  else row.final_id.sudo().line_ids.mapped("mo_id"))
             row.plan_html=_table(("Dapur","SKU / Nama Produk","MO","Qty Produksi","Satuan"),[
                 (m.picking_type_id.warehouse_id.display_name,m.product_id.display_name,

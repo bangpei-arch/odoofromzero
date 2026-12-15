@@ -47,7 +47,13 @@ class SaleOrderYACapacityBooking(models.Model):
         clock = current_clock(self.env,delivery,slot)
         if clock["dispatch_passed"]:
             raise UserError(_("Waktu keberangkatan slot sudah berlalu."))
-        if not clock["so_admission_allowed"]:
+        from .p3 import available
+        from .p3_rules import increment, reserve
+        final = self.env["ya.sale.mo2.finalization"].sudo().search([
+            ("delivery_date","=",delivery), ("slot","=",slot)])
+        if len(final)>1 or (final and not available(final, clock)):
+            raise UserError("P3 ditutup. Periksa waktu, slot, dan status Packing.")
+        if not final and not clock["so_admission_allowed"]:
             raise UserError(_("Cutoff SO sudah ditutup. Pilih tanggal kirim berikutnya."))
 
         preview = self._ya_prepare_capacity_confirm_readonly(
@@ -101,9 +107,11 @@ class SaleOrderYACapacityBooking(models.Model):
         ])
         if len(batch) > 1:
             raise UserError(_("More than one Packing batch exists for the slot."))
-        if batch and batch.ya_pp1_design_b_snapshot and self.env["ya.sale.mo2.finalization"].sudo().search_count([
-                ("batch_id", "=", batch.id)]):
-            raise UserError(_("PP2 already finalized; SO booking is closed."))
+        p3 = {}
+        if final:
+            if final.batch_id != batch or not batch.ya_pp1_design_b_snapshot:
+                raise UserError("Data P2 tidak sesuai batch.")
+            p3 = {r["product_id"]: r for r in final._p3_review(sales=True)["sku_forecasts"]}
         if batch and (
                 batch.ya_store_delivery_ids or
                 batch.ya_package_assembly_mo_ids or
@@ -141,8 +149,28 @@ class SaleOrderYACapacityBooking(models.Model):
             elif batch and batch.state == "production_ok" and matching:
                 raise UserError(_("Produksi OK lacks MO1 for SKU %s.")
                                 % plan_line.product_id.display_name)
-            # MO2 model does NOT exist yet. This is a proposed increment,
-            # not a released or reserved manufacturing order.
+            base = p3.get(plan_line.product_id.id, {})
+            qty2 = base.get("preexisting_mo2_qty", 0)
+            extra = 0
+            only = bool(final and final.p3_ids)
+            if final:
+                prior_qty = reserved_qty[plan_line.id]
+                if base and (base["planning_line_id"] != plan_line.id or base["published_max"] != item["published_max"]
+                             or base["bom_output"] != item["bom_output"] or base["confirmed_so_qty"] != prior_qty):
+                    raise UserError("Kapasitas atau pesanan berubah. Periksa P3 kembali.")
+                if only:
+                    left = reserve(base, prior_qty, final._p3_losses(plan_line.product_id))
+                    if item["new_qty"] > left:
+                        raise UserError("%s — cadangan tersisa %s, pesanan baru %s. Kurangi jumlah atau pilih jadwal lain." %
+                                        (plan_line.product_id.display_name, left, item["new_qty"]))
+                else:
+                    try:
+                        extra = increment(prior_qty, item["new_qty"], mo1_qty, qty2,
+                            item["bom_output"], item["published_max"], base.get("original_ro_package_qty",0),
+                            base.get("original_ro_store_qty",0), base.get("mo3_qty",0),
+                            self.env.context.get("ya_keep_ro") is True)
+                    except ValueError as exc:
+                        raise UserError("%s — %s" % (plan_line.product_id.display_name, exc)) from exc
             try:
                 calculated = check_so_capacity(
                     new_so_qty=item["new_qty"],
@@ -150,7 +178,7 @@ class SaleOrderYACapacityBooking(models.Model):
                     published_max=item["published_max"],
                     bom_output=item["bom_output"],
                     mo1_output=mo1_qty,
-                    mo2_output=0,
+                    mo2_output=qty2,
                     slot_open=True,  # Cut-off must be enforced before activation.
                 )
             except CapacityDecisionError as exc:
@@ -160,7 +188,10 @@ class SaleOrderYACapacityBooking(models.Model):
                     or plan_line.product_id.display_name,
                     "reason": str(exc),
                 }) from exc
+            if only:
+                calculated["remaining_so_qty_capacity"] = left - item["new_qty"]
             booking_rows.append({
+                "p3_increment": extra, "p3_reserve_only": only,
                 "order_id": self.id,
                 "planning_line_id": plan_line.id,
                 "product_id": plan_line.product_id.id,

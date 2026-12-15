@@ -26,3 +26,6 @@ access_ya_mr_stage_wizard_mrp,ya.mr.stage.wizard.mrp,model_ya_mr_stage_wizard,mr
 
 access_ya_mr_stage_register_packing,ya.mr.stage.register.packing,model_ya_mr_stage_register,ya_store_ro.group_ya_packing_admin,1,0,0,0
 access_ya_mr_stage_register_mrp,ya.mr.stage.register.mrp,model_ya_mr_stage_register,mrp.group_mrp_manager,1,0,0,0
+access_ya_p3_release,ya.p3.release,model_ya_p3_release,ya_store_ro.group_ya_packing_admin,1,0,0,0
+access_ya_p3_line,ya.p3.line,model_ya_p3_line,ya_store_ro.group_ya_packing_admin,1,0,0,0
+access_ya_p3_review,ya.p3.review,model_ya_p3_review,ya_store_ro.group_ya_packing_admin,1,1,1,1

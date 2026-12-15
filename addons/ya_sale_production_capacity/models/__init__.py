@@ -38,6 +38,7 @@ from . import closing_lifecycle
 from . import mr_stage_policy
 from . import mr_stage_display
 
+from . import p3
 from . import mr_stage_register
 
 from . import mo_production_navigation

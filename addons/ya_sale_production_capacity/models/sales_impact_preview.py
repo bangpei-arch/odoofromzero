@@ -35,9 +35,10 @@ class SaleOrderImpact(models.Model):
             if batch:
                 require(batch.ya_pp1_design_b_snapshot and batch.state=="production_ok",
                         "Legacy/staged batch requires reconciliation")
-                facts=read_pp2_forecast(batch,sales_preview=True)
+                final = self.env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",batch.id)])
+                facts = final._p3_review(sales=True) if final else read_pp2_forecast(batch,sales_preview=True)
                 baseline_digest=digest(facts)
-                stage="pp2"
+                stage = ("reserve" if final.p3_ids else "pp3") if final else "pp2"
             else:
                 review=read_locked_review(self.env,day,slot,self.company_id)
                 facts=review["facts"]
@@ -63,6 +64,19 @@ class SaleOrderImpact(models.Model):
                     out0,out1=before["forecast_mo1_qty"],after["forecast_mo1_qty"]
                     extra0,extra1=before["forecast_unallocated_surplus"],after["forecast_unallocated_surplus"]
                     mo2_before=mo2_after=0
+                elif stage in ("pp3", "reserve"):
+                    from .p3_rules import plan
+                    args = (c["mo1_output"], c["mo2_output"], c["bom_output"], c["published_max"],
+                            common["original_ro_package_qty"], common["original_ro_store_qty"])
+                    mo2_before = base.get("mo3_qty",0)
+                    mo2_after = mo2_before + r["p3_increment"]
+                    before = plan(prior, *args, mo2_before)
+                    after = plan(prior+r["qty_required"], *args, mo2_after)
+                    out0,out1 = before["forecast_total_output"],after["forecast_total_output"]
+                    extra0,extra1 = (o["theoretical_extra_not_automatically_allocated"] for o in (before,after))
+                    if stage == "reserve":
+                        extra1 = c["remaining_so_qty_capacity"]
+                        extra0 = extra1 + r["qty_required"]
                 else:
                     require(base.get("preexisting_mo1_qty",0)==c["mo1_output"],"MO1 quantity mismatch")
                     args=dict(existing_mo1_output=c["mo1_output"],existing_mo2_output=0,
@@ -76,7 +90,7 @@ class SaleOrderImpact(models.Model):
                     so_after=prior+r["qty_required"],bom_output=c["bom_output"],
                     published_max=c["published_max"],remaining_capacity=c["remaining_so_qty_capacity"],
                     ro_package=common["original_ro_package_qty"],ro_store=common["original_ro_store_qty"],
-                    mo1=c["mo1_output"],mo2_before=mo2_before,mo2_after=mo2_after,
+                    mo1=c["mo1_output"],native_mo2=c["mo2_output"],mo2_before=mo2_before,mo2_after=mo2_after,
                     output_before=out0,output_after=out1,additional_output=out1-out0,
                     surplus_before=extra0,surplus_after=extra1,
                     new_surplus=max(0,extra1-extra0),absorbed_surplus=max(0,extra0-extra1),
