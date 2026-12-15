@@ -1,11 +1,11 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
-Pembaruan: 2026-Dec-13 WIB. Scope: YA Bakery, Odoo 19 Community, repository yussyakmal-dotcom/odoofromzero, main.
+Pembaruan: 2026-Dec-15 WIB. Scope: YA Bakery, Odoo 19 Community, repository yussyakmal-dotcom/odoofromzero, main.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.
 
 ## 0. START HERE — urutan membaca
 1. Baca file ini secara utuh sebelum mengusulkan desain, mengubah kode atau meminta audit.
-2. Baca checkpoint aktif: [WIP Management](CHECKPOINT_2026-12-12_WIP_MANAGEMENT_DESIGN.md), termasuk koreksi owner terakhir tentang master WIP.
+2. Baca [checkpoint aktif YA Production Capacity — BD dan late SO](DESIGN_2026-12-15_YA_PRODUCTION_BD_LATE_SO.md) serta [baseline UAT-02](CHECKPOINT_2026-12-14_UAT02_MASTER_ONLY.md). Untuk WIP gunakan [checkpoint WIP](CHECKPOINT_2026-12-12_WIP_MANAGEMENT_DESIGN.md).
 3. Baca checkpoint terkait dependency yang akan disentuh, melalui indeks rujukan di bawah; periksa source aktual sebelum coding. Catatan historis bukan status terkini.
 4. Rekonsiliasi keputusan owner terbaru dengan status yang sudah terbukti. Jika ada konflik, tandai; jangan menghidupkan kembali proposal yang telah diganti. Jangan ulang tes PASS tanpa perubahan dependency atau alasan spesifik.
 5. Setelah milestone, catat bukti, commit, DB/host, batas QA, next action pada checkpoint rinci DAN ringkas perubahan status di file ini. Update pointer checkpoint aktif bila scope berpindah. Jangan hilangkan backlog.
@@ -93,7 +93,9 @@ Bukti dan histori: [Fase1](HANDOVER_ODOO_FROM_ZERO_2026-11-23_RO_TO_STORE_PASS.m
 | Source Document | Final label patch 588956c8 live DEV PASS; preserve existing prefix plus date-slot suffix, no history rewrite; broad universal addon HOLD. |
 | Reporting | All three installed DEV; details §6. |
 
-**Latest owner rules — mandatory:**
+**Prioritas aktif 15 Des 2026 — DESIGN ONLY.** [BD, late SO, MO3, DO Customer awal dan analisis dampak](DESIGN_2026-12-15_YA_PRODUCTION_BD_LATE_SO.md). Owner menetapkan BD Excel sebagai prioritas terakhir PP1, PP1 manual, MO1 bisa berjalan sebelum PP2, keputusan tambahan produksi sebelum SO Confirm, PP2 terpisah dari penutupan SO. SO tetap prioritas dan dapat mengurangi RO sesudah PP2 hingga sebelum 20.00 H-1, Max tetap berlaku. MO3 insidental. Sisa BD prorata ke toko pemesan. DO Customer saat Confirm, DO Toko setelah alokasi. Belum ada perubahan runtime atau QA transaksi baru. Akses per akun tetap HOLD.
+
+**Baseline implementasi sebelum desain BD — pertahankan untuk siklus lama.**
 - PP1 = original RO/RO Paket + eligible confirmed SO early, PP2 = cumulative confirmed SO counted once, creates incremental MO2 only for SO need (not merely RO shortage). Planning order PP1 then PP2; actual MO1/MO2 can run in parallel after SO Closing + PP2 final and each material ready. No WO required for current design; no premature production, no duplicate MO.
 - PP1 Scheduled / PP2 Manual defaults configurable; MR1 Full / MR2 Shortage defaults configurable **before issue**. Full entire stage requirement; Shortage gross less projected available after other commitments, capped gross; no double reserve subtraction. Issued decisions/transfer obligations immutable, no automatic reissue/reduction. Kitchen buffer permanent, not transit. Native inter-kitchen before issue, Done then Refresh, remainder CDC or zero decision without empty picking.
 - Signed yield actual vs frozen plan; actual packaging may scale, recipe plan preserved per approved component policy. Scrap kitchen subtract once from gross to obtain net; PCK scrap after receipt separately, not historical receipt deduction. FG handoff after all eligible MO Done, actual positive stock/reservation/native proofs.
@@ -113,7 +115,7 @@ Addon ya_capacity_reporting v19.0.1.0.5, live candidate c8a3b4d865ad37eec3033ca5
 Common List/Pivot, day/week/month, SKU/name, logical date YYYY-Mon-DD and slot, same SKU/UoM/company totals only, unknown vs zero separated. No stock balance aggregation. Existing models/views preserved; QA rows rolled back; no business writes. Latest DEV backup production /home/feri/backup-fase2-production-report-pivot.cK6fbmOK. Checkpoint 8ba11c0526fdb375fc5f3255f1205a5eab32dc92, [reporting sections 1–21](DESIGN_2026-12-12_FASE2_REPORTING_RO_SO_TO_STORE.md).
 Limitations: GUI separate evidence incomplete; broader role ACL, RO Paket reporting, inventory historical MR without decision excluded, native shortage/zero/pending report cases and production under-yield/unfinished/draft-scrap/zero-net/PCK loss report cases not independently observed. Synthetic report fixtures prove aggregation, not native source behavior. No reporting UAT deployment. Freeze feature additions; use normal testing to close evidence gaps without repeating unaffected PASS.
 
-## 7. ACTIVE SCOPE — WIP Management (Planning Premix source ready)
+## 7. WIP Management dan Premix — riwayat implementasi
 Owner confirms scope 2026-Dec-13: **only WIP preparation, WIP manufacture, WIP movement, WIP scrap and WIP management analysis/reporting.** No workflow dependencies, triggers, or changes in processes outside this scope. WIP identified by existing product category; BoM and producing kitchen already configured. Reuse master; no master rebuild or broad audit.
 - WIP planning is stock-based and occurs before finished-product MO. **Do not include finished-product MO demand, RO, SO, PP1, PP2, MR1/MR2 or delivery-slot demand as calculation parameters.** Do not add an integration phase with FG workflows. Native shared stock/valuation/accounting remain authoritative; ordinary WIP consumption elsewhere changes actual physical inventory naturally, not a special workflow coupling.
 - Maximum Stock is a single editable parameter, with a dedicated configuration form; no validity periods, automatic seasonal changes or elaborate max scheduling for V1. Existing native orderpoint max is coupled to min/forecast/procurement; separate WIP-specific configuration selected for V1 source; no native orderpoint writes. No native auto-replenishment generated by WIP planning. Per SKU/producing kitchen target; use existing UoM.
@@ -135,7 +137,7 @@ Owner confirmed a neutralized clone `uat-02` of DEV `erp-yussyakmal-mrp-test-RO_
 ## 8. Remaining business scope and QA backlog (not a new approved ordering)
 | Area | Status / outstanding |
 |---|---|
-| WIP Management | ACTIVE, Maximum Stock and WIP Planning Confirmed accepted in GUI; Material Requirement preview installed on DEV and three GUI corrections accepted; Standard Internal Transfers queue for WIP source ready, one completed CDC → ASN transfer and label confirmed by owner report. Pending transfer scenarios see §37. Draft MO implementation and reported output see §§38–41. Standalone buffer transfers and read-only stock reports accepted by owner, see §§42–43. Fixed recipe and yield movements confirmed by owner evidence, see §§44–48. BoM accuracy report source and DEV acceptance see §49. |
+| WIP Management | Riwayat DEV, Maximum Stock and WIP Planning Confirmed accepted in GUI; Material Requirement preview installed on DEV and three GUI corrections accepted; Standard Internal Transfers queue for WIP source ready, one completed CDC → ASN transfer and label confirmed by owner report. Pending transfer scenarios see §37. Draft MO implementation and reported output see §§38–41. Standalone buffer transfers and read-only stock reports accepted by owner, see §§42–43. Fixed recipe and yield movements confirmed by owner evidence, see §§44–48. BoM accuracy report source and DEV acceptance see §49. |
 | Consignment / Konsinyasi | Master category/warehouse known; dedicated receipt/stock ownership/settlement/accounting and allocation workflow not completed; not MO by default. |
 | POS & toko retail | Product flags/native POS available, operational flows/testing deferred; sales, payment, stock and accounting reconciliation need validation. |
 | Retur / rusak / stock discrepancy | Native mechanisms and partial receipt differences exist; exception/reconciliation, roles, correction evidence and remaining transit must be finalized. Damaged goods separated and scrapped per approved policy, not ordinary return. |
