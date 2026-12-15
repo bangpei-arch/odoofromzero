@@ -4,19 +4,35 @@ from datetime import timedelta
 from io import BytesIO
 
 from openpyxl import load_workbook
-from odoo import fields
+from odoo import SUPERUSER_ID, fields
 from odoo.exceptions import UserError
 from odoo.addons.ya_sale_production_capacity.models.pp1_review_contract import read_locked_review
 from odoo.addons.ya_sale_production_capacity.models.pp1_mo1_proposals import prepare_mo1_proposals
 
 
+def packing_environment(env):
+    """Use an existing internal operator in this company for PP1 only."""
+    users = env["res.users"].sudo().search([
+        ("active", "=", True), ("share", "=", False),
+        ("id", "!=", SUPERUSER_ID), ("company_ids", "in", [env.company.id]),
+    ], order="id")
+    for user in users:
+        operator = env["ya.consolidation.review.wizard"].with_user(user.id).with_context(
+            allowed_company_ids=[env.company.id]).env
+        if operator.user.has_group("ya_store_ro.group_ya_packing_admin"):
+            return operator
+    raise RuntimeError("BD_QA_PENDING_NO_ACTIVE_PACKING_ADMIN_IN_COMPANY")
+
+
 def check_bd(env):
     if env.cr.dbname != "erp-yussyakmal-mrp-test-RO_SO":
         raise RuntimeError("DEV RO_SO only")
+    packing = packing_environment(env)
     Model = env["ya.kitchen.buffer"]
     for view in ("view_bd_list", "view_bd_form", "view_bd_upload", "view_review_bd"):
         v = env.ref("ya_kitchen_buffer." + view)
-        env[v.model].get_view(view_id=v.id, view_type=v.type)
+        viewer = packing if view == "view_review_bd" else env
+        viewer[v.model].get_view(view_id=v.id, view_type=v.type)
     print("BD_VIEWS_PASS")
     Plan = env["ya.production.planning"]
     Line = env["ya.production.planning.line"]
@@ -60,16 +76,18 @@ def check_bd(env):
         except UserError:
             continue
         raise AssertionError("Confirmed document should be locked")
-    final = read_locked_review(env, day, "S1", env.company)
+    final = read_locked_review(packing, day, "S1", packing.company)
     assert final["digest"] != draft["digest"]
-    proposals = prepare_mo1_proposals(env, day, "S1", env.company, final["digest"])["proposals"]
+    proposals = prepare_mo1_proposals(packing, day, "S1", packing.company, final["digest"])["proposals"]
     assert len(proposals) == 1
     row = proposals[0]["forecast"]
     assert row["bd_requested"] == source.max_capacity + 1
     assert row["bd_included"] == source.max_capacity == proposals[0]["native_mo_vals"]["product_qty"]
-    review = env["ya.consolidation.review.wizard"].create(dict(delivery_date=day, slot="S1", stage="pp1"))
+    review = packing["ya.consolidation.review.wizard"].create(dict(delivery_date=day, slot="S1", stage="pp1"))
     review.action_review()
-    assert review.line_ids.bd_included == source.max_capacity
+    assert review.digest == final["digest"]
+    assert review.line_ids.bd_requested == source.max_capacity + 1
+    assert review.line_ids.bd_included == review.line_ids.qty_mo1 == source.max_capacity
     print("BD_DRAFT_CONFIRM_REVIEW_MO1_PROPOSAL_PASS")
     return doc.id, plan.id
 
