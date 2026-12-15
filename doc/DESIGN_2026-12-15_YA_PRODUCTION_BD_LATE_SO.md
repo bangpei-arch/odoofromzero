@@ -193,3 +193,9 @@ Batas berikutnya bila data tetap sama — Qty Draft 200 menghabiskan cadangan 18
 15 Des 2026, odoo19c, erp-yussyakmal-mrp-test-RO_SO, tampilan 1ec5028. Owner menunjukkan proyeksi Draft SKU 10040 untuk 2026-Dec-25 S1 ASN. RO masih terbuka. SO Confirmed 20 ditambah Draft 200 menghasilkan proyeksi SO 220. Surplus resep 85 dan BD 100 habis. Sisa 15 diambil dari jatah RO Toko 45 → 30, permintaan asli tetap 45. RO Paket 0. Produksi tetap 250, status Tanpa tambah produksi. Seluruh sisa SO 30 berasal dari jatah toko. Belum menguji Confirm atau mutasi stok.
 
 Berikutnya uji Draft 231 pada data yang sama tanpa Confirm. Total 251 melampaui Max 250 sebesar 1 pcs. Harapan status Melebihi Max.
+
+### 10.9. DEV — GUI Quotation Qty 231 PASS untuk tampilan batas Max
+
+15 Des 2026, odoo19c, erp-yussyakmal-mrp-test-RO_SO, tampilan 1ec5028. Skenario §10.8, RO masih terbuka. Owner menunjukkan SO Confirmed 20, Tersedia SO 230, Draft 231, total proyeksi 251 terhadap Max 250. Sisa SO Setelah −1, status Melebihi Max. Kolom sesudah menampilkan tanda — karena usulan melampaui kapasitas.
+
+Berikutnya periksa penolakan Confirm pada Draft 231 yang sama di DEV. Hasil yang diharapkan adalah quotation tetap Draft dan SO Confirmed tetap 20. Belum ada bukti Confirm untuk kasus ini.
