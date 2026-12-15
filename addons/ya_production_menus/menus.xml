@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="proof_company" model="ir.rule">
+    <field name="name">Bukti terima per perusahaan</field>
+    <field name="model_id" ref="model_ya_delivery_proof"/>
+    <field name="domain_force">[('picking_id.company_id','in',company_ids)]</field>
+  </record>
+  <record id="allocation_list" model="ir.ui.view">
+    <field name="name">ya.packing.batch.allocation.queue</field>
+    <field name="model">ya.packing.batch</field>
+    <field name="priority">95</field>
+    <field name="arch" type="xml">
+      <list create="false" edit="false" delete="false" default_order="delivery_date desc,slot">
+        <field name="delivery_date_label" string="Tanggal Kirim"/>
+        <field name="slot"/>
+        <field name="name" string="Batch Produksi"/>
+        <field name="ya_allocation_status" string="Status" widget="badge"
+               decoration-success="ya_allocation_status == 'done'" decoration-info="ya_allocation_status == 'saved'"/>
+        <button groups="ya_store_ro.group_ya_packing_admin" name="action_ya_continue_review" string="Mulai Alokasi" type="object" invisible="ya_allocation_status != 'new'"/>
+        <button groups="ya_store_ro.group_ya_packing_admin" name="action_ya_continue_review" string="Lanjutkan Review" type="object" invisible="ya_allocation_status != 'saved'"/>
+        <button groups="ya_store_ro.group_ya_packing_admin" name="action_ya_continue_review" string="Buka Alokasi Final" type="object" invisible="ya_allocation_status not in ('released','done')"/>
+        <button groups="ya_store_ro.group_ya_packing_admin" name="action_ya_final_packing_review_history" string="Riwayat Review" type="object" invisible="ya_allocation_status == 'new'"/>
+      </list>
+    </field>
+  </record>
+  <record id="allocation_action" model="ir.actions.server">
+    <field name="name">Alokasi Packing &amp; Penerbitan DO</field>
+    <field name="model_id" ref="ya_store_ro.model_ya_packing_batch"/>
+    <field name="group_ids" eval="[(6,0,[ref('ya_store_ro.group_ya_packing_admin')])]"/>
+    <field name="state">code</field>
+    <field name="code">action = model.action_ya_allocation_queue()</field>
+  </record>
+  <menuitem id="allocation_menu" name="Alokasi Packing &amp; Penerbitan DO" sequence="20"
+      parent="ya_workflow_navigation.menu_ya_after_production" action="allocation_action"
+      groups="ya_store_ro.group_ya_packing_admin"/>
+  <record id="pod_list" model="ir.ui.view">
+    <field name="name">stock.picking.ya.pod.list</field>
+    <field name="model">stock.picking</field>
+    <field name="priority">95</field>
+    <field name="arch" type="xml">
+      <list create="false" edit="false" delete="false" default_order="date_done desc,id desc">
+        <field name="name" string="Nomor DO"/>
+        <field name="partner_id" string="Customer"/>
+        <field name="origin" string="Asal"/>
+        <field name="date_done" string="Waktu Validasi DO"/>
+        <field name="ya_pod_state" string="Status POD" widget="badge"
+              decoration-warning="ya_pod_state == 'waiting'" decoration-danger="ya_pod_state == 'issue'"
+              decoration-success="ya_pod_state == 'verified'"/>
+        <button groups="ya_store_ro.group_ya_packing_admin" name="action_ya_open_pod" string="Unggah POD" type="object" invisible="ya_pod_state != 'waiting'"/>
+        <button groups="ya_store_ro.group_ya_packing_admin" name="action_ya_open_pod" string="Periksa POD" type="object" invisible="ya_pod_state == 'waiting'"/>
+      </list>
+    </field>
+  </record>
+  <record id="proof_form" model="ir.ui.view">
+    <field name="name">ya.delivery.proof.form</field>
+    <field name="model">ya.delivery.proof</field>
+    <field name="arch" type="xml">
+      <form string="Bukti Terima Customer" delete="false" duplicate="false">
+        <group>
+          <field name="picking_id" string="Nomor DO" readonly="1" force_save="1"/>
+          <field name="state" string="Status" readonly="1" invisible="not id"/>
+          <field name="receiver" string="Nama Penerima" readonly="state == 'verified'"/>
+          <field name="photo" string="Foto DO Bertanda Tangan" widget="image" readonly="state == 'verified'"/>
+          <field name="create_date" string="Diupload pada" readonly="1" invisible="not id"/>
+          <field name="create_uid" string="Diupload oleh" readonly="1" invisible="not id"/>
+        </group>
+        <footer>
+          <button string="Simpan POD" special="save" class="btn-primary" invisible="state == 'verified'"/>
+          <button name="action_verify" string="Verifikasi" type="object" invisible="not id or state == 'verified'" confirm="Verifikasi dan kunci bukti penerimaan ini?"/>
+          <button name="action_issue" string="Tandai Bermasalah" type="object" invisible="not id or state != 'received'"/>
+          <button string="Tutup" special="cancel"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="pod_action" model="ir.actions.server">
+    <field name="name">Monitoring POD Customer</field>
+    <field name="model_id" ref="stock.model_stock_picking"/>
+    <field name="group_ids" eval="[(6,0,[ref('ya_store_ro.group_ya_packing_admin')])]"/>
+    <field name="state">code</field>
+    <field name="code">action = model.action_ya_pod_queue()</field>
+  </record>
+  <menuitem id="pod_menu" name="Monitoring POD Customer" sequence="40"
+      parent="ya_workflow_navigation.menu_ya_after_production" action="pod_action"
+      groups="ya_store_ro.group_ya_packing_admin"/>
+  <function model="ir.ui.menu" name="ya_position_menus"/>
+</odoo>
