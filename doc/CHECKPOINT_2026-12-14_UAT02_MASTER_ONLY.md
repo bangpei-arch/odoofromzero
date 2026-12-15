@@ -151,3 +151,7 @@ Keep the five installed modules. Supply only their native source directories fro
 Feri copied the five native Loyalty/POS source directories from the existing internet Odoo checkout into the isolated UAT-02 native addon path. The v4 installer completed its guarded 122-module registry preflight and applied the database-local Design B setting. Reported markers: `UAT02_DESIGN_B_HTTP=200` and `UAT02_DESIGN_B_DATABASE_SETTING_ENABLED HTTP=200`. Backup path on the internet host: `/root/uat02-design-b-baseline.ffScaXxS`. Early loopback connection refusals ended when the dedicated service finished restarting.
 
 No module installation was part of this operation. It restarted the dedicated `odoo-uat02.service` only. The source path for the five supplemental native addons was the existing internet Odoo checkout; manifest-version and registry validation passed, with no comparison of those five source fingerprints against DEV. Next verify Antrean P1/P2 as Packing Admin at port 8079. Operational UAT evidence remains pending.
+
+## 2026-Dec-15 WIB — Internet UAT-02 menus accepted
+
+After the successful Design B activation on the dedicated internet runtime, the owner confirmed that all menus can be opened in UAT-02. This closes the menu-access check, including the previously reported P1/P2 issue at owner report level. No repeat deployment or menu test is needed. Transaction posting, role-by-role testing, and department sign-off have not been reported.
