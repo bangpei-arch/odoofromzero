@@ -55,15 +55,52 @@ class ConsolidationTimerQueue(models.Model):
             raise UserError(_("User Scheduled Action harus Packing Admin."))
         self._refresh_demand_queue()
 
-    def action_refresh_queue(self):
+    def action_refresh_queue(self, stage=None):
         # List object buttons pass record IDs; server actions call an empty recordset.
         # Both entrypoints refresh the same global queue, irrespective of selection.
         if not design_b_enabled(self.env):
             raise UserError(_("Desain B belum diaktifkan untuk database ini."))
         if not self.env.user.has_group(GROUP):
-            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
+            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean produksi."))
+        stage = stage or self.env.context.get("ya_queue_stage")
+        if stage == "pp3":
+            return self._late_so_queue()
         self._refresh_demand_queue()
-        return self.env.ref("ya_sale_production_capacity.action_ya_consolidation_timer_queue").read()[0]
+        return self._queue_window(stage)
+
+    def _queue_window(self, stage):
+        action = self.env.ref("ya_sale_production_capacity.action_ya_consolidation_timer_queue").read()[0]
+        if stage in ("pp1", "pp2"):
+            number = stage[-1]
+            action.update(name=f"Antrian P{number} to MO{number}",
+                          domain=[("stage", "=", stage)],
+                          context={"search_default_active_queue": 1, "ya_queue_stage": stage})
+        return action
+
+    def _late_so_queue(self):
+        # Only review confirmed demand outside the frozen P2 ledger.
+        # A reservation quantity is not an instruction to produce that quantity.
+        finals = self.env["ya.sale.mo2.finalization"].search([
+            ("ya_pp2_design_b_snapshot", "!=", False)])
+        frozen = {}
+        for final in finals:
+            facts = final._ya_pp2_frozen_facts()
+            frozen[final.delivery_date, final.slot] = {
+                row["ledger_id"] for row in facts["so_ledger_rows"]}
+        ids = []
+        if frozen:
+            rows = self.env["ya.sale.capacity.reservation"].search([
+                ("delivery_date", "in", list({day for day, slot in frozen})),
+                ("order_id.state", "in", ["sale", "done"]),
+                ("order_id.ya_is_capacity_so", "=", True),
+                ("order_id.company_id", "=", self.env.company.id)])
+            ids = [row.id for row in rows if (row.delivery_date, row.slot) in frozen
+                   and row.id not in frozen[row.delivery_date, row.slot]]
+        view = self.env.ref("ya_sale_production_capacity.view_ya_p3_queue_list")
+        return dict(type="ir.actions.act_window", name="Antrian P3 to MO3",
+                    res_model="ya.sale.capacity.reservation", view_mode="list",
+                    views=[(view.id, "list")], domain=[("id", "in", ids)],
+                    help="<p>Belum ada SO terkonfirmasi di luar P2. Penerbitan MO3 belum tersedia.</p>")
 
     @api.model
     def _refresh_demand_queue(self):
@@ -172,13 +209,13 @@ class ConsolidationTimerQueue(models.Model):
         if not design_b_enabled(self.env):
             raise UserError(_("Desain B belum diaktifkan untuk database ini."))
         if not self.env.user.has_group(GROUP):
-            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
+            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean produksi."))
         self.check_access("read")
         # Reconcile live status under the same slot fence before navigating.
         self._prepare_slot(self.delivery_date,self.slot)
         self.invalidate_recordset()
         if self.state not in ("ready","waiting"):
-            return self.env.ref("ya_sale_production_capacity.action_ya_consolidation_timer_queue").read()[0]
+            return self._queue_window(self.stage)
         wizard=self.env["ya.consolidation.review.wizard"].create({
             "stage":self.stage,"delivery_date":self.delivery_date,"slot":self.slot})
         return wizard.action_review()
