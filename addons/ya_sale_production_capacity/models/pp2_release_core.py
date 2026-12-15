@@ -10,8 +10,8 @@ import json
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 
-from .pp1_native_sources import DB
 from .pp2_native_sources import read_pp2_forecast
 
 _TOKEN = object()
@@ -32,7 +32,7 @@ class Mo2FinalizationDesignB(models.Model):
         for vals in vals_list:
             batch = self.env["ya.packing.batch"].sudo().browse(vals.get("batch_id")).exists()
             if batch.ya_pp1_design_b_snapshot or "ya_pp2_design_b_snapshot" in vals:
-                if (self.env.cr.dbname != DB or not batch.ya_pp1_design_b_snapshot
+                if (not design_b_enabled(self.env) or not batch.ya_pp1_design_b_snapshot
                         or self.env.context.get("_ya_pp2_token") is not _TOKEN
                         or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin")
                         or not vals.get("ya_pp2_design_b_snapshot")):
@@ -102,9 +102,9 @@ class PackingBatchDesignBPP2(models.Model):
     def _ya_release_pp2_design_b_core(self, expected_digest):
         """Atomic private release, including finalization with zero new MO."""
         self.ensure_one()
-        if (self.env.cr.dbname != DB
+        if (not design_b_enabled(self.env)
                 or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin")):
-            raise UserError(_("Design B PP2 restricted to clone Packing Admin."))
+            raise UserError(_("Design B PP2 requires Packing Admin access in an enabled database."))
         with self.env.cr.savepoint():
             # Reader acquires the shared date-slot transaction lock.
             review = self._ya_read_pp2_design_b_review()

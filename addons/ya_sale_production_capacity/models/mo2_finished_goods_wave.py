@@ -12,7 +12,7 @@ from odoo import fields, models, _
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 
 from .mo2_finished_goods_rules import (
     Mo2FinishedGoodsError, plan_mo2_finished_goods_handoff,
@@ -53,8 +53,8 @@ class YaMo2FinishedGoodsRelease(models.Model):
         native stock and Packing allocation tests succeed.
         """
         self.ensure_one()
-        if self.env.cr.dbname != CLONE_DB:
-            raise UserError(_("MO2 Finished Goods is authorized only on RO_SO clone."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("MO2 Finished Goods requires the Design B database setting."))
         if not (self.env.user.has_group("ya_store_ro.group_ya_packing_admin")
                 or self.env.user.has_group("stock.group_stock_manager")):
             raise UserError(_("Packing Admin or Inventory Administrator required."))

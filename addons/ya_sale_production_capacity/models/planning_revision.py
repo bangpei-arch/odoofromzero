@@ -1,6 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from .planning_revision_rules import validate_revision
 
 _TOKEN = object()
@@ -35,7 +35,7 @@ class PlanningRevisionAudit(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if self.env.cr.dbname != CLONE_DB or self.env.context.get("_ya_revision_token") is not _TOKEN:
+        if not design_b_enabled(self.env) or self.env.context.get("_ya_revision_token") is not _TOKEN:
             raise UserError(_("Audit may only be created by controlled revision."))
         return super().create(vals_list)
 
@@ -51,8 +51,8 @@ class PlanningRevision(models.Model):
 
     def action_ya_open_revision(self):
         self.ensure_one()
-        if self.env.cr.dbname != CLONE_DB or not self.env.user.has_group("mrp.group_mrp_manager") or self.state != "published":
-            raise UserError(_("Published revision restricted to clone Manufacturing Managers."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("mrp.group_mrp_manager") or self.state != "published":
+            raise UserError(_("Published revision requires Manufacturing Manager access and an enabled Design B database."))
         return {
             "type": "ir.actions.act_window", "name": _("Revisi Published Planning"),
             "res_model": "ya.planning.revision.wizard", "view_mode": "form",
@@ -64,7 +64,7 @@ class PlanningLineRevision(models.Model):
     _inherit = "ya.production.planning.line"
 
     def _ya_revision_allowed(self):
-        return (self.env.cr.dbname == CLONE_DB
+        return (design_b_enabled(self.env)
                 and self.env.user.has_group("mrp.group_mrp_manager")
                 and self.env.context.get("_ya_revision_token") is _TOKEN)
 
@@ -119,8 +119,8 @@ class PlanningLineRevision(models.Model):
 
     def _ya_controlled_revision(self, new_max, reason, expected_max, delete=False):
         self.ensure_one()
-        if self.env.cr.dbname != CLONE_DB or not self.env.user.has_group("mrp.group_mrp_manager"):
-            raise UserError(_("Revision restricted to clone Manufacturing Managers."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("mrp.group_mrp_manager"):
+            raise UserError(_("Revision requires Manufacturing Manager access and an enabled Design B database."))
         if not (reason or "").strip():
             raise UserError(_("Revision reason required."))
         plan = self.planning_id

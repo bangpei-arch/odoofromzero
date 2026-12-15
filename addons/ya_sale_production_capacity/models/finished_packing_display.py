@@ -4,7 +4,8 @@ from zoneinfo import ZoneInfo
 from markupsafe import Markup
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB, PP1SourceError
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import PP1SourceError
 from .mo_scrap_native_source import read_mo_scrap_proof, read_kitchen_scrap_entitlement
 from .final_packing_supply import read_fg_picking_receipt
 from collections import defaultdict
@@ -37,7 +38,7 @@ class FinishedPackingDisplay(models.Model):
             batch.ya_fg_all_transfer_count = 0
             batch.ya_fg_display_status = "review"
             batch.ya_fg_detail_html = False
-            if self.env.cr.dbname != DB or not batch.ya_pp1_design_b_snapshot:
+            if not design_b_enabled(self.env) or not batch.ya_pp1_design_b_snapshot:
                 continue
             if batch.ya_pp1_design_b_snapshot["facts"]["company_id"] != self.env.company.id:
                 continue
@@ -148,7 +149,7 @@ class FinishedPackingDisplay(models.Model):
     def action_ya_fg_display_open_mos(self):
         self.ensure_one()
         self.check_access("read")
-        if self.env.cr.dbname != DB or not self.ya_pp1_design_b_snapshot:
+        if not design_b_enabled(self.env) or not self.ya_pp1_design_b_snapshot:
             raise UserError(_("Gunakan menu MO Produksi."))
         if self.ya_pp1_design_b_snapshot["facts"]["company_id"]!=self.env.company.id:
             raise UserError(_("Perusahaan batch berbeda."))
@@ -166,7 +167,7 @@ class FinishedPackingDisplay(models.Model):
                 or self.env.user.has_group("stock.group_stock_manager")
                 or self.env.user.has_group("mrp.group_mrp_manager")):
             raise UserError(_("Akses Produk Jadi ke Packing tidak diizinkan."))
-        if self.env.cr.dbname != DB:
+        if not design_b_enabled(self.env):
             return self.env.ref("ya_finished_packing_transfer.ya_fg_packing_batch_action").read()[0]
         action=self.env.ref("ya_sale_production_capacity.action_ya_fg_display").read()[0]
         # Existing legacy batches stay in historical menus. Only Design B

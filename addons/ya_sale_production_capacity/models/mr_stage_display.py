@@ -4,7 +4,7 @@ from collections import defaultdict
 from markupsafe import Markup
 from odoo import fields, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from .mr_stage_policy import decision_table, MODES
 
 
@@ -50,7 +50,7 @@ class PackingBatchMRStageDisplay(models.Model):
             batch.ya_mr2_method_status = False
             batch.ya_mr1_decision_html = False
             batch.ya_mr2_decision_html = False
-            if self.env.cr.dbname != DB or not batch.ya_pp1_design_b_snapshot:
+            if not design_b_enabled(self.env) or not batch.ya_pp1_design_b_snapshot:
                 continue
             if not (self.env.user.has_group("mrp.group_mrp_manager")
                     or self.env.user.has_group("ya_store_ro.group_ya_packing_admin")):

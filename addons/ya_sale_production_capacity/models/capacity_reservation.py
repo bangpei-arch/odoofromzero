@@ -6,8 +6,8 @@ date-slot advisory lock; no independent manual booking from the UI.
 """
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 
-from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB
 
 
 class YaSaleCapacityReservation(models.Model):
@@ -48,11 +48,11 @@ class YaSaleCapacityReservation(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if (self.env.cr.dbname != CLONE_DB or not self.env.su or
+        if (not design_b_enabled(self.env) or not self.env.su or
                 not self.env.context.get("ya_sale_confirm_slot_locked")):
             raise UserError(_(
                 "Protected YA SO capacity can only be recorded in the "
-                "atomic Confirm transaction on the RO_SO clone."
+                "atomic Confirm transaction when Design B is active."
             ))
         for vals in vals_list:
             order = self.env["sale.order"].browse(vals.get("order_id")).exists()

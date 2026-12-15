@@ -9,8 +9,7 @@ from collections import defaultdict
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB as CLONE_DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from .mr_stage_rules import ISSUE_TOKEN
 
 _TOKEN=object()
@@ -36,7 +35,7 @@ class StockPickingMo2Material(models.Model):
     @api.model_create_multi
     def create(self,vals_list):
         if any(self._MR2_FIELDS.intersection(v) for v in vals_list):
-            if self.env.cr.dbname!=CLONE_DB or self.env.context.get("_ya_mr2_token") is not _TOKEN:
+            if not design_b_enabled(self.env) or self.env.context.get("_ya_mr2_token") is not _TOKEN:
                 raise UserError(_("MR2 harus dibuat melalui Material Requirement."))
         return super().create(vals_list)
 
@@ -52,8 +51,8 @@ class StockPickingMo2Material(models.Model):
 
     def _ya_check_grouped_mr2(self, require_picked=True):
         self.ensure_one()
-        if self.env.cr.dbname!=CLONE_DB:
-            raise UserError(_("MR2 hanya di clone RO_SO."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("MR2 hanya saat Design B aktif."))
         final=self.ya_mr2_finalization_id.sudo()
         batch=final.batch_id
         lock_ro_slot(self.env.cr,batch.delivery_date,batch.slot)
@@ -153,8 +152,8 @@ class YaMo2MaterialReleaseLine(models.Model):
     def _ya_create_mo2_cdc_transfer(self):
         """Compatibility entrypoint: create the entire kitchen wave, not just this MO."""
         self.ensure_one()
-        if self.env.cr.dbname!=CLONE_DB or not self.env.user.has_group("stock.group_stock_manager"):
-            raise UserError(_("Inventory Administrator required in RO_SO."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("stock.group_stock_manager"):
+            raise UserError(_("This MR action requires Inventory Administrator access and an enabled Design B database."))
         session=self.finalization_id
         batch=session.batch_id
         lock_ro_slot(self.env.cr,batch.delivery_date,batch.slot)
@@ -271,8 +270,8 @@ class PackingBatchMR2(models.Model):
 
     def action_mr2_generate_native_transfers(self):
         self.ensure_one()
-        if self.env.cr.dbname!=CLONE_DB or not self.env.user.has_group("stock.group_stock_manager"):
-            raise UserError(_("Inventory Administrator required in RO_SO."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("stock.group_stock_manager"):
+            raise UserError(_("This MR action requires Inventory Administrator access and an enabled Design B database."))
         if self.env.context.get("_ya_mr_issue_token") is not ISSUE_TOKEN:
             return self._ya_mr_open_stage("mr2")
         self._ya_mr_decision_for_issue("mr2")

@@ -1,6 +1,6 @@
 """Atomic capacity ledger preparation for YA SO confirmation.
 
-The confirm transaction is clone-only. It reserves a Published Planning
+The confirm transaction requires the Design B database setting. It reserves a Published Planning
 capacity ledger and confirms the native commercial SO without early delivery.
 Physical MO2/Packing allocation/real PCK delivery are separate next phases.
 """
@@ -9,7 +9,7 @@ from collections import defaultdict
 from odoo import fields, models, _
 from odoo.exceptions import UserError
 
-from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 
 from .confirm_capacity_math import CapacityDecisionError, check_so_capacity
 from .consolidation_cutoff_gate import current_clock
@@ -27,8 +27,8 @@ class SaleOrderYACapacityBooking(models.Model):
         with ordinary RO, Paket RO, Pre Produksi and Produksi OK.
         """
         self.ensure_one()
-        if self.env.cr.dbname != CLONE_DB:
-            raise UserError(_("Only RO_SO clone is authorized for YA SO development."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("YA SO capacity requires the Design B database setting."))
         if not self.ya_is_capacity_so or self.state not in ("draft", "sent"):
             raise UserError(_("Choose one YA Draft/Sent quotation."))
         if slot not in ("S1", "S2", "S3") or not delivery_date:
@@ -192,8 +192,8 @@ class SaleOrderYACapacityBooking(models.Model):
         rolls back BOTH native SO state and all ledger rows.
         """
         self.ensure_one()
-        if self.env.cr.dbname != CLONE_DB or self.state not in ("draft", "sent"):
-            raise UserError(_("Refusing capacity reservations outside YA clone Draft SO."))
+        if not design_b_enabled(self.env) or self.state not in ("draft", "sent"):
+            raise UserError(_("Capacity reservations require a draft YA SO and an enabled Design B database."))
         rows = booking.get("reservation_rows") or []
         if not rows or any(row["order_id"] != self.id for row in rows):
             raise UserError(_("Invalid or empty SO capacity booking proposal."))
@@ -217,8 +217,8 @@ class SaleOrderYACapacityBooking(models.Model):
         consume the protected ledger during MO1/MO2 and PCK allocation.
         """
         self.ensure_one()
-        if self.env.cr.dbname != CLONE_DB:
-            raise UserError(_("SO capacity Confirm hanya boleh di database clone RO_SO."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("Konfirmasi SO kapasitas memerlukan pengaturan Design B aktif."))
         if not self.env.user.has_group("sales_team.group_sale_salesman"):
             raise UserError(_("Sales permission is required to Confirm YA SO."))
         # Locks a date-slot shared with RO, Paket RO and Packing; also locks

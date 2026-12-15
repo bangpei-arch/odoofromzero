@@ -5,8 +5,8 @@ No automatic Validate, no automatic reallocation or recovery of closed DO.
 from collections import defaultdict
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB, PP1SourceError
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
+from .pp1_native_sources import PP1SourceError
 from .final_packing_review import GROUP
 from .final_packing_delivery_bridge import _qa_generate_native_deliveries
 
@@ -40,7 +40,7 @@ class FinalPackingDistribution(models.Model):
 
     @api.model_create_multi
     def create(self,vals_list):
-        if (self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP)
+        if (not design_b_enabled(self.env) or not self.env.user.has_group(GROUP)
                 or self.env.context.get("_ya_distribution_token") is not _TOKEN):
             raise UserError(_("DO harus melalui Release Final Packing."))
         return super().create(vals_list)
@@ -67,8 +67,8 @@ class FinalPackingReviewDistribution(models.Model):
 
     def action_generate_final_deliveries(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Packing Admin di clone RO_SO diperlukan."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group(GROUP):
+            raise UserError(_("Packing Admin saat Design B aktif diperlukan."))
         self.check_access("read")
         batch=self.batch_id
         batch.check_access("read")
@@ -146,7 +146,7 @@ class ApprovedNativeDeliveryPicking(models.Model):
 
     def _ya_store_delivery_db_allowed(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super()._ya_store_delivery_db_allowed()
         self=self.sudo()  # Read approved identity only; native Validate retains actor ACL.
         dispatch=self if self.ya_store_stage=="dispatch" else self.ya_source_dispatch_id
@@ -176,7 +176,7 @@ class ApprovedNativeDeliveryPicking(models.Model):
         return True
 
     def _ya_check_approved_customer(self):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return
         for picking in self:
             dist=picking._ya_approved_distribution("customer_ids")

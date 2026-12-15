@@ -3,7 +3,8 @@ No customer details from other orders exposed to the wizard.
 """
 from odoo import fields, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB, require
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import require
 from .pp1_review_contract import read_locked_review
 from .pp1_design_b_rules import preview_before_pp1_release
 from .pp2_native_sources import read_pp2_forecast
@@ -17,8 +18,8 @@ class SaleOrderImpact(models.Model):
 
     def _ya_read_sales_impact(self, day, slot):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group("sales_team.group_sale_salesman"):
-            raise UserError(_("Sales permission required in RO_SO."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("sales_team.group_sale_salesman"):
+            raise UserError(_("Sales Impact requires Sales access and an enabled Design B database."))
         self.check_access("write")
         if self.company_id!=self.env.company:
             raise UserError(_("Sales company mismatch."))

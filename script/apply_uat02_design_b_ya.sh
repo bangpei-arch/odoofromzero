@@ -2,44 +2,129 @@
 set -euo pipefail
 
 if [[ $# != 1 || $1 != --apply || $(hostname -s) != erp-19632 || $(id -u) != 0 ]]; then
-    printf '%s\n' 'Run as root on erp-19632: bash apply_uat02_design_b_ya.sh --apply' >&2
+    printf '%s\n' 'Run on erp-19632 as root: bash apply_uat02_design_b_ya.sh --apply' >&2
     exit 2
 fi
 
 service=odoo-uat02.service
 stage=/opt/odoo-uat02/extra-addons
-dropin_dir=/etc/systemd/system/odoo-uat02.service.d
-dropin=$dropin_dir/design-b-uat02.conf
+old_dropin=/etc/systemd/system/odoo-uat02.service.d/design-b-uat02.conf
 launch=$(systemctl show "$service" -p ExecStart --value)
 if [[ $launch != *'/opt/odoo-uat02/odoo/odoo-bin'* || $launch != *'-d uat-02'* ]] ||
-   ! systemctl is-active --quiet "$service" || [[ -e $dropin ]]; then
-    printf '%s\n' 'STOP: expected an active dedicated uat-02 service without this patch.' >&2
+   ! systemctl is-active --quiet "$service"; then
+    printf '%s\n' 'STOP: expected the active dedicated uat-02 service.' >&2
+    exit 2
+fi
+
+db_sql() {
+    sudo -u postgres psql -XAt -v ON_ERROR_STOP=1 -d uat-02 "$@"
+}
+if [[ $(db_sql -c "SELECT count(*) FROM ir_config_parameter WHERE key = 'ya.design_b.enabled'") != 0 ]]; then
+    printf '%s\n' 'STOP: review the existing Design B parameter before applying.' >&2
     exit 2
 fi
 
 cd "$stage"
-sha256sum -c --strict <<'BEFORE'
+current=$(sha256sum -- ya_store_ro/models/packing_lock.py)
+if [[ $current == '6c90ddba9d7454ef4da34738720ecdb4ee2714d34a19af8463dea6909656fa0a  ya_store_ro/models/packing_lock.py' ]]; then
+    sha256sum -c --strict <<'BASELINE'
 6f420ff8909b06b99b279928378522fd27954d5a1fdf2bed1ee4e01cad689c44  ya_sale_production_capacity/models/capacity_booking.py
 dd39a1819798a01c57ffd5c801af6cee90d3806f92f789984ef6de2b21cf8c10  ya_sale_production_capacity/models/capacity_reservation.py
+caef7516c670644910542a07843d1fcf71661b3c2f65f9cadc37203c793cf3f7  ya_sale_production_capacity/models/closing_lifecycle.py
+ba1736461b146ee1e4c41558ed4dacec91f8fc7e3b71545ce230bd67bd93f677  ya_sale_production_capacity/models/consolidation_cutoff_gate.py
+0cd21b099c7a8b1113e55c9c022cbd2b7139c68d48ac5a6319d5597f5a44ae4c  ya_sale_production_capacity/models/consolidation_cutoff_settings.py
 654bb64a5a0cbb1b98839223af2d81baeab9a286c0e074cd67bfa26568eea5ef  ya_sale_production_capacity/models/consolidation_timer_queue.py
+64359d3e0cc2fea324849a14acb08d5dd797ad0a3246a1b459ea81f7fb13aeb1  ya_sale_production_capacity/models/delivery_navigation.py
+0ea1b88ca474d4bff116e4f5a9c59a9e7b876a9992090051dd550d5da27afb86  ya_sale_production_capacity/models/final_packing_distribution.py
+bc3419612dc00836ea24b7638781bd3059fa9ec8f4622e52b9ec1a2fa9a27285  ya_sale_production_capacity/models/final_packing_release.py
+eb3eb57df48c3604dd63b1f6d15755fe6b0aacf443b63aaa757266792da22495  ya_sale_production_capacity/models/final_packing_review.py
+d485807427796f80282b01d7b26991f7f34cd632d068332ce153eb42f943ba18  ya_sale_production_capacity/models/finished_packing_display.py
+ccc526aa9f200a85dedf9dc0b216f128236ff6ea328cd08038560eda3a306bec  ya_sale_production_capacity/models/finished_packing_integration.py
+cf24cd74213290bb77c315a2d4a92f308622825db104a334c1447e3607869b9b  ya_sale_production_capacity/models/mo1_material_integration.py
 c68110f4a47c58be11eb9e2ba4e6094e3edf6a758ed45033ef47102e36cc090c  ya_sale_production_capacity/models/mo2_finished_goods_wave.py
+6a626f32b0ed6a3bbcb14e84e275042ab35fadc865d8c8ed5982da822359ee8f  ya_sale_production_capacity/models/mo2_material_wave.py
 e16c132e697becbcac0001a1bf0a89029b336c6089a6ba2838a4533bb3f85de1  ya_sale_production_capacity/models/mo2_release.py
+726045fa405b5be31249db4eec01cbf660b5b8dfd6dbc87f785827f0a45ab7eb  ya_sale_production_capacity/models/mo_production_navigation.py
+3c60c470660970b47923a4ac52b8adbac12e7bb1a5f6ceece1bc0aeecbfae7d3  ya_sale_production_capacity/models/mo_scrap_guard.py
+abda30b1898cc03c693149f0b592eff4b5a86f6ded924e3bd235a179ca5c108f  ya_sale_production_capacity/models/mr_stage_display.py
+a84c48b166c0127a8e092ef59b860f518979d426d431253337dfcc50b689b9be  ya_sale_production_capacity/models/mr_stage_policy.py
+1b6571cd4dd43dede4503576e58668756abe2495d30fc781ffe1551604df8e8e  ya_sale_production_capacity/models/mr_stage_register.py
 161af8622afbfc320743785303b8e5557d7967303e38a98f4cbad9239490dc78  ya_sale_production_capacity/models/planning_revision.py
 a0771c2f2dd155a1198040f10aa95c17f44e1ddcab99ca0ebed0bd302fb2c7d5  ya_sale_production_capacity/models/pp1_native_sources.py
+9ba260409414c13995e00100aea9f2d02c06487ebb945ed16b2d94361b00e9eb  ya_sale_production_capacity/models/pp1_snapshot.py
+d9291a50767c1831b53bd9079b07dc353955d56d691bf6dc46b34d29967f9c49  ya_sale_production_capacity/models/pp2_release_core.py
 819de6ceda6eab8674b124349a24763a0d18afeefff7026579d22ef70a3db772  ya_sale_production_capacity/models/sale_order.py
+9527fd6454a8911eeee1d63c0ddc6ab1246d06a01f8aad7d1eddc6618f114753  ya_sale_production_capacity/models/sales_capacity_display.py
+b0cf47400657fe114c52648fcad85ba9c2db125f31275506fcf5b9bf8cc31e6d  ya_sale_production_capacity/models/sales_impact_preview.py
+50f057b2fe204f6f841553aa7e058492dae5e03d10de6cc3f0399a490931249a  ya_sale_production_capacity/models/so_demand_snapshot.py
+888d3c45f8b54ebbbfb0c45ab3036cc4c844402b069c9392196fbba9b6428001  ya_sale_production_capacity/wizard/consolidation_review_wizard.py
+6750026dac1b042c7d42124c0dc35ffcae4dbd58ce9ab2af0135eb7aced995f4  ya_sale_production_capacity/wizard/final_packing_review_wizard.py
 6c90ddba9d7454ef4da34738720ecdb4ee2714d34a19af8463dea6909656fa0a  ya_store_ro/models/packing_lock.py
-BEFORE
+BASELINE
+    mode=base
+elif [[ $current == 'd4a17eb70e9a16cad5cb90892276b0b6ea069d706a5f67e64f560f8df9679559  ya_store_ro/models/packing_lock.py' ]]; then
+    sha256sum -c --strict <<'PREVIOUS'
+b26d33b012b8feef156b321cb215c11cde6ab5913672f6baf56d09dae569032c  ya_sale_production_capacity/models/capacity_booking.py
+d5a64a4e9ebc8f2e639520b2b1c71c32c408d107304b8c768e70338c756026a7  ya_sale_production_capacity/models/capacity_reservation.py
+caef7516c670644910542a07843d1fcf71661b3c2f65f9cadc37203c793cf3f7  ya_sale_production_capacity/models/closing_lifecycle.py
+ba1736461b146ee1e4c41558ed4dacec91f8fc7e3b71545ce230bd67bd93f677  ya_sale_production_capacity/models/consolidation_cutoff_gate.py
+0cd21b099c7a8b1113e55c9c022cbd2b7139c68d48ac5a6319d5597f5a44ae4c  ya_sale_production_capacity/models/consolidation_cutoff_settings.py
+42a11be4a26a93452e709643fc518cdbe4b229f89414c91202064fb0b612ab24  ya_sale_production_capacity/models/consolidation_timer_queue.py
+64359d3e0cc2fea324849a14acb08d5dd797ad0a3246a1b459ea81f7fb13aeb1  ya_sale_production_capacity/models/delivery_navigation.py
+0ea1b88ca474d4bff116e4f5a9c59a9e7b876a9992090051dd550d5da27afb86  ya_sale_production_capacity/models/final_packing_distribution.py
+bc3419612dc00836ea24b7638781bd3059fa9ec8f4622e52b9ec1a2fa9a27285  ya_sale_production_capacity/models/final_packing_release.py
+eb3eb57df48c3604dd63b1f6d15755fe6b0aacf443b63aaa757266792da22495  ya_sale_production_capacity/models/final_packing_review.py
+d485807427796f80282b01d7b26991f7f34cd632d068332ce153eb42f943ba18  ya_sale_production_capacity/models/finished_packing_display.py
+ccc526aa9f200a85dedf9dc0b216f128236ff6ea328cd08038560eda3a306bec  ya_sale_production_capacity/models/finished_packing_integration.py
+cf24cd74213290bb77c315a2d4a92f308622825db104a334c1447e3607869b9b  ya_sale_production_capacity/models/mo1_material_integration.py
+d8248862e3ee98c64e1daca980ef2d5297f092f60898c14dd6f70eefbf83fac3  ya_sale_production_capacity/models/mo2_finished_goods_wave.py
+6a626f32b0ed6a3bbcb14e84e275042ab35fadc865d8c8ed5982da822359ee8f  ya_sale_production_capacity/models/mo2_material_wave.py
+f7c94d689b411e7e46ae776f5d20fd46c4e92412c5efa6231f33d5e83a7e1201  ya_sale_production_capacity/models/mo2_release.py
+726045fa405b5be31249db4eec01cbf660b5b8dfd6dbc87f785827f0a45ab7eb  ya_sale_production_capacity/models/mo_production_navigation.py
+3c60c470660970b47923a4ac52b8adbac12e7bb1a5f6ceece1bc0aeecbfae7d3  ya_sale_production_capacity/models/mo_scrap_guard.py
+abda30b1898cc03c693149f0b592eff4b5a86f6ded924e3bd235a179ca5c108f  ya_sale_production_capacity/models/mr_stage_display.py
+a84c48b166c0127a8e092ef59b860f518979d426d431253337dfcc50b689b9be  ya_sale_production_capacity/models/mr_stage_policy.py
+1b6571cd4dd43dede4503576e58668756abe2495d30fc781ffe1551604df8e8e  ya_sale_production_capacity/models/mr_stage_register.py
+50bb3f81ec0ff9831a420d81e7996c362d8219d811d909a62433de48fce3974f  ya_sale_production_capacity/models/planning_revision.py
+f83ece0af32680dbc385ec3698e843a03974b62c892c826eb754c33909b07e06  ya_sale_production_capacity/models/pp1_native_sources.py
+9ba260409414c13995e00100aea9f2d02c06487ebb945ed16b2d94361b00e9eb  ya_sale_production_capacity/models/pp1_snapshot.py
+d9291a50767c1831b53bd9079b07dc353955d56d691bf6dc46b34d29967f9c49  ya_sale_production_capacity/models/pp2_release_core.py
+79894f71a61badac2be58e48affdc68c235af760adea2ea73823741445b07e84  ya_sale_production_capacity/models/sale_order.py
+9527fd6454a8911eeee1d63c0ddc6ab1246d06a01f8aad7d1eddc6618f114753  ya_sale_production_capacity/models/sales_capacity_display.py
+b0cf47400657fe114c52648fcad85ba9c2db125f31275506fcf5b9bf8cc31e6d  ya_sale_production_capacity/models/sales_impact_preview.py
+50f057b2fe204f6f841553aa7e058492dae5e03d10de6cc3f0399a490931249a  ya_sale_production_capacity/models/so_demand_snapshot.py
+888d3c45f8b54ebbbfb0c45ab3036cc4c844402b069c9392196fbba9b6428001  ya_sale_production_capacity/wizard/consolidation_review_wizard.py
+6750026dac1b042c7d42124c0dc35ffcae4dbd58ce9ab2af0135eb7aced995f4  ya_sale_production_capacity/wizard/final_packing_review_wizard.py
+d4a17eb70e9a16cad5cb90892276b0b6ea069d706a5f67e64f560f8df9679559  ya_store_ro/models/packing_lock.py
+PREVIOUS
+    mode=previous
+else
+    printf '%s\n' 'STOP: unexpected staged source revision.' >&2
+    exit 2
+fi
+if [[ -e $old_dropin ]] &&
+   ! cmp -s "$old_dropin" <(printf '[Service]\nEnvironment=YA_DESIGN_B_UAT02=1\n'); then
+    printf '%s\n' 'STOP: review the existing Design B service override.' >&2
+    exit 2
+fi
 
-work=$(mktemp -d /root/uat02-design-b-backup.XXXXXXXX)
+work=$(mktemp -d /root/uat02-design-b-baseline.XXXXXXXX)
 armed=0
+parameter_created=0
 rollback() {
     local rc=$?
     if (( rc != 0 && armed )); then
+        set +e
+        if (( parameter_created )); then
+            db_sql -c "DELETE FROM ir_config_parameter WHERE key = 'ya.design_b.enabled' AND value = '1'"
+        fi
         cp -a "$work/source/." "$stage/"
-        rm -f -- "$dropin"
+        if [[ -f $work/design-b-uat02.conf ]]; then
+            cp -a "$work/design-b-uat02.conf" "$old_dropin"
+        fi
         systemctl daemon-reload
         systemctl restart "$service"
-        printf 'UAT02_DESIGN_B_ROLLED_BACK=%s\n' "$work" >&2
+        printf 'UAT02_DESIGN_B_DEPLOY_FAILED_BACKUP=%s\n' "$work" >&2
     fi
 }
 trap rollback EXIT
@@ -48,186 +133,509 @@ mkdir "$work/source"
 cp -a --parents \
     ya_sale_production_capacity/models/capacity_booking.py \
     ya_sale_production_capacity/models/capacity_reservation.py \
+    ya_sale_production_capacity/models/closing_lifecycle.py \
+    ya_sale_production_capacity/models/consolidation_cutoff_gate.py \
+    ya_sale_production_capacity/models/consolidation_cutoff_settings.py \
     ya_sale_production_capacity/models/consolidation_timer_queue.py \
+    ya_sale_production_capacity/models/delivery_navigation.py \
+    ya_sale_production_capacity/models/final_packing_distribution.py \
+    ya_sale_production_capacity/models/final_packing_release.py \
+    ya_sale_production_capacity/models/final_packing_review.py \
+    ya_sale_production_capacity/models/finished_packing_display.py \
+    ya_sale_production_capacity/models/finished_packing_integration.py \
+    ya_sale_production_capacity/models/mo1_material_integration.py \
     ya_sale_production_capacity/models/mo2_finished_goods_wave.py \
+    ya_sale_production_capacity/models/mo2_material_wave.py \
     ya_sale_production_capacity/models/mo2_release.py \
+    ya_sale_production_capacity/models/mo_production_navigation.py \
+    ya_sale_production_capacity/models/mo_scrap_guard.py \
+    ya_sale_production_capacity/models/mr_stage_display.py \
+    ya_sale_production_capacity/models/mr_stage_policy.py \
+    ya_sale_production_capacity/models/mr_stage_register.py \
     ya_sale_production_capacity/models/planning_revision.py \
     ya_sale_production_capacity/models/pp1_native_sources.py \
+    ya_sale_production_capacity/models/pp1_snapshot.py \
+    ya_sale_production_capacity/models/pp2_release_core.py \
     ya_sale_production_capacity/models/sale_order.py \
+    ya_sale_production_capacity/models/sales_capacity_display.py \
+    ya_sale_production_capacity/models/sales_impact_preview.py \
+    ya_sale_production_capacity/models/so_demand_snapshot.py \
+    ya_sale_production_capacity/wizard/consolidation_review_wizard.py \
+    ya_sale_production_capacity/wizard/final_packing_review_wizard.py \
     ya_store_ro/models/packing_lock.py \
     "$work/source/"
+if [[ -f $old_dropin ]]; then cp -a "$old_dropin" "$work/"; fi
 
-cat > "$work/changes.patch" <<'PATCH'
---- a/ya_sale_production_capacity/models/capacity_booking.py
-+++ b/ya_sale_production_capacity/models/capacity_booking.py
-@@ -9,12 +9,11 @@
- from odoo import fields, models, _
- from odoo.exceptions import UserError
- 
--from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
- 
- from .confirm_capacity_math import CapacityDecisionError, check_so_capacity
- from .consolidation_cutoff_gate import current_clock
- 
--CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
- 
- 
- class SaleOrderYACapacityBooking(models.Model):
---- a/ya_sale_production_capacity/models/capacity_reservation.py
-+++ b/ya_sale_production_capacity/models/capacity_reservation.py
-@@ -7,7 +7,7 @@
- from odoo import api, fields, models, _
- from odoo.exceptions import UserError, ValidationError
- 
--CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
-+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB
- 
- 
- class YaSaleCapacityReservation(models.Model):
---- a/ya_sale_production_capacity/models/consolidation_timer_queue.py
-+++ b/ya_sale_production_capacity/models/consolidation_timer_queue.py
-@@ -58,8 +58,10 @@
-     def action_refresh_queue(self):
-         # List object buttons pass record IDs; server actions call an empty recordset.
-         # Both entrypoints refresh the same global queue, irrespective of selection.
--        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
--            raise UserError(_("Hanya Packing Admin di clone RO_SO."))
-+        if self.env.cr.dbname != DB:
-+            raise UserError(_("Antrean P1/P2 hanya tersedia di database Design B yang aktif."))
-+        if not self.env.user.has_group(GROUP):
-+            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
-         self._refresh_demand_queue()
-         return self.env.ref("ya_sale_production_capacity.action_ya_consolidation_timer_queue").read()[0]
- 
-@@ -164,8 +166,10 @@
- 
-     def action_open_review(self):
-         self.ensure_one()
--        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
--            raise UserError(_("Hanya Packing Admin di clone RO_SO."))
-+        if self.env.cr.dbname != DB:
-+            raise UserError(_("Antrean P1/P2 hanya tersedia di database Design B yang aktif."))
-+        if not self.env.user.has_group(GROUP):
-+            raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
-         self.check_access("read")
-         # Reconcile live status under the same slot fence before navigating.
-         self._prepare_slot(self.delivery_date,self.slot)
---- a/ya_sale_production_capacity/models/mo2_finished_goods_wave.py
-+++ b/ya_sale_production_capacity/models/mo2_finished_goods_wave.py
-@@ -12,7 +12,7 @@
- from odoo.exceptions import UserError
- from odoo.tools import float_compare
- 
--from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
- 
- from .mo2_finished_goods_rules import (
-     Mo2FinishedGoodsError, plan_mo2_finished_goods_handoff,
-@@ -21,7 +21,6 @@
- from .mo_scrap_native_source import read_mo_scrap_proof, read_kitchen_scrap_entitlement
- from .pp1_native_sources import PP1SourceError
- 
--CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
- 
- 
- class YaMo2FinishedGoodsPicking(models.Model):
---- a/ya_sale_production_capacity/models/mo2_release.py
-+++ b/ya_sale_production_capacity/models/mo2_release.py
-@@ -15,11 +15,10 @@
- from odoo import api, fields, models, _
- from odoo.exceptions import UserError
- 
--from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
- 
- from .mo2_priority_rules import calculate_mo2_release, Mo2PriorityError
- 
--CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
- _INTERNAL_CONTEXT = "ya_mo2_finalization_locked"
- 
- 
---- a/ya_sale_production_capacity/models/planning_revision.py
-+++ b/ya_sale_production_capacity/models/planning_revision.py
-@@ -1,9 +1,8 @@
- from odoo import api, fields, models, _
- from odoo.exceptions import UserError
--from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
- from .planning_revision_rules import validate_revision
- 
--CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
- _TOKEN = object()
- 
- 
---- a/ya_sale_production_capacity/models/pp1_native_sources.py
-+++ b/ya_sale_production_capacity/models/pp1_native_sources.py
-@@ -6,9 +6,8 @@
- """
- from collections import defaultdict
- from odoo import fields
-+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as DB
- from .pp1_design_b_rules import plan_pp1
--
--DB = "erp-yussyakmal-mrp-test-RO_SO"
- 
- class PP1SourceError(ValueError):
-     pass
---- a/ya_sale_production_capacity/models/sale_order.py
-+++ b/ya_sale_production_capacity/models/sale_order.py
-@@ -6,6 +6,7 @@
- from odoo import api, fields, models, _
- from odoo.exceptions import UserError
- from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
-+from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB
- 
- 
- class SaleOrder(models.Model):
-@@ -142,7 +143,7 @@
-         PCK shipment must be created and linked by Packing later.
-         """
-         self.ensure_one()
--        if self.env.cr.dbname != 'erp-yussyakmal-mrp-test-RO_SO':
-+        if self.env.cr.dbname != DESIGN_B_DB:
-             raise UserError(_('YA Confirm integration may run only on the RO_SO clone.'))
-         if not self.ya_is_capacity_so or self.state not in ('draft', 'sent'):
-             raise UserError(_('Expected one YA Draft/Sent quotation.'))
---- a/ya_store_ro/models/packing_lock.py
-+++ b/ya_store_ro/models/packing_lock.py
-@@ -6,8 +6,11 @@
- The caller must retry the WHOLE transaction, never just a savepoint.
- """
- from datetime import date
-+import os
- 
--CLONE_DB = "erp-yussyakmal-mrp-test-RO_SO"
-+# The dedicated UAT service opts in at process startup. Other workers keep RO_SO.
-+DESIGN_B_DB = "uat-02" if os.environ.get("YA_DESIGN_B_UAT02") == "1" else "erp-yussyakmal-mrp-test-RO_SO"
-+CLONE_DB = DESIGN_B_DB
- 
- 
- def lock_ro_slot(cr, delivery_date, slot):
-PATCH
+if [[ $mode == base ]]; then
+    base64 -d <<'BASE_PATCH' | gzip -dc > "$work/changes.patch"
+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
+BASE_PATCH
+else
+    base64 -d <<'PREVIOUS_PATCH' | gzip -dc > "$work/changes.patch"
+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
+AQA=
+PREVIOUS_PATCH
+fi
+
 patch --batch --forward --fuzz=0 --dry-run -p1 < "$work/changes.patch"
 armed=1
 patch --batch --forward --fuzz=0 -p1 < "$work/changes.patch"
-
 sha256sum -c --strict <<'AFTER'
-b26d33b012b8feef156b321cb215c11cde6ab5913672f6baf56d09dae569032c  ya_sale_production_capacity/models/capacity_booking.py
-d5a64a4e9ebc8f2e639520b2b1c71c32c408d107304b8c768e70338c756026a7  ya_sale_production_capacity/models/capacity_reservation.py
-42a11be4a26a93452e709643fc518cdbe4b229f89414c91202064fb0b612ab24  ya_sale_production_capacity/models/consolidation_timer_queue.py
-d8248862e3ee98c64e1daca980ef2d5297f092f60898c14dd6f70eefbf83fac3  ya_sale_production_capacity/models/mo2_finished_goods_wave.py
-f7c94d689b411e7e46ae776f5d20fd46c4e92412c5efa6231f33d5e83a7e1201  ya_sale_production_capacity/models/mo2_release.py
-50bb3f81ec0ff9831a420d81e7996c362d8219d811d909a62433de48fce3974f  ya_sale_production_capacity/models/planning_revision.py
-f83ece0af32680dbc385ec3698e843a03974b62c892c826eb754c33909b07e06  ya_sale_production_capacity/models/pp1_native_sources.py
-79894f71a61badac2be58e48affdc68c235af760adea2ea73823741445b07e84  ya_sale_production_capacity/models/sale_order.py
-d4a17eb70e9a16cad5cb90892276b0b6ea069d706a5f67e64f560f8df9679559  ya_store_ro/models/packing_lock.py
+b788d14d4d957126532b098beba719750a2f3d3ceecef5edaddce7788c6dad3d  ya_sale_production_capacity/models/capacity_booking.py
+86b062dd9863ad611928e3b21a4e4187642aff4dfe4934da5d62ddca2d5f67f7  ya_sale_production_capacity/models/capacity_reservation.py
+4440a40da4c8e83d1f91973e0c9c2fdacc5c9a2c124f928d0c68c37e4ca2fdd3  ya_sale_production_capacity/models/closing_lifecycle.py
+fdfaf4ba9d0017f18830c3b2ff79ba5b4cf6ddfc04fd7fce323f40488313691b  ya_sale_production_capacity/models/consolidation_cutoff_gate.py
+99ecaf9335317a9faec1a1686c93ff414acec1ca68f8a8a6ea623ebcab9f11b2  ya_sale_production_capacity/models/consolidation_cutoff_settings.py
+a6bb8f83907362d6e64947198d07be05beb36c35174ba9a627455ed908f33abd  ya_sale_production_capacity/models/consolidation_timer_queue.py
+58f29d798e6bea24d196f99504531bc411de7e9fd3bc24842c7f8b02cf620480  ya_sale_production_capacity/models/delivery_navigation.py
+317ea65a2f48c4430c994155b4ac7ba41c915e03c89d2dddc388a27f2886e728  ya_sale_production_capacity/models/final_packing_distribution.py
+106195d625beb2a875dbfd87abea2c5173e78a290ac7bb5182fc4c10303b165a  ya_sale_production_capacity/models/final_packing_release.py
+6ceacc60c42c8fae77d646f6acff25bb2885ad6d2443d1353fb827d5d859a945  ya_sale_production_capacity/models/final_packing_review.py
+c0062ed0ca9cb1910b1ce4caac594f0024ad14d2e3ed9944f7164885fe7ceb30  ya_sale_production_capacity/models/finished_packing_display.py
+33f10b9f94de0de53c06edb8f5d7daa1b45efcd10fb0711a40dad40cbc18b9f9  ya_sale_production_capacity/models/finished_packing_integration.py
+e5ab579e4f5872bd58151f2f95192379560ea65156b7e4e5b803aa291669d527  ya_sale_production_capacity/models/mo1_material_integration.py
+2a13cd7c72e013f45a3c45f9f777f41f3a93fe31d1741609528ac366501545f7  ya_sale_production_capacity/models/mo2_finished_goods_wave.py
+5c0994c5d8cafc58af7bef1ff0fd180a5d9aa95e1e8a060c4976cc1b2394c8c5  ya_sale_production_capacity/models/mo2_material_wave.py
+e95ec1cd40a5d57644f2ea41a760ad9186e3db60dbe6765169d70448871e93f1  ya_sale_production_capacity/models/mo2_release.py
+dc48f18465272d1498610ce4c1f36f783b1cecdd6c34441430bacc95f2e03c52  ya_sale_production_capacity/models/mo_production_navigation.py
+a2451ed61b5bdf48d0b748d02a23b63f420a87ef06b1398bb51f10fabcc5daf5  ya_sale_production_capacity/models/mo_scrap_guard.py
+3d052cfd3526c9b0c697d2e1e55ee2fb84967a973fdfa728b6d4f4145b737df6  ya_sale_production_capacity/models/mr_stage_display.py
+48d236f75023d89747022c33801e4c7da9ea881536c6fb0713bfa490be27344c  ya_sale_production_capacity/models/mr_stage_policy.py
+3b5839704517b098cab6fbf36fad291e9e6651e9288c85eb4bce823d808dd158  ya_sale_production_capacity/models/mr_stage_register.py
+ef05d7c8520996b27e9cb5133c0236b20e68b043c9fca9ed3911611c18bda987  ya_sale_production_capacity/models/planning_revision.py
+f6259f587b8165497845d47947f6c563fc25d9e5e7698e770cb33a9f050300ca  ya_sale_production_capacity/models/pp1_native_sources.py
+55628885298d5c7af0c885e37b19314a78b4dc7188b6abd42585a843ee57b775  ya_sale_production_capacity/models/pp1_snapshot.py
+2915f0a9fee0d6b924e465d9e7b7c0989c7b5a842a4db56066692aba58b95da2  ya_sale_production_capacity/models/pp2_release_core.py
+834d09409f349f218b8e13f4b0ee3b844d58e2b3476c687c65fb9d683b1ae4f9  ya_sale_production_capacity/models/sale_order.py
+e541363df5857723eb7e90b22e04e55be6b2e81f23f8b09def01a25a85497f5d  ya_sale_production_capacity/models/sales_capacity_display.py
+ade100a3dcfc56b20820370ef2ce7120f8087884834308de13340e0488f50771  ya_sale_production_capacity/models/sales_impact_preview.py
+e6dd2082b11a3504d3fd8e3548f0fe86558386bd6eea4197bcbbb7003c320d36  ya_sale_production_capacity/models/so_demand_snapshot.py
+d69b232767e201fbe23f18ceb20330870671fb1c805e57107b3a071b2a4af23a  ya_sale_production_capacity/wizard/consolidation_review_wizard.py
+4f3e5542352446aa19b0db62744cab90d800341c38dbca433373890649588de0  ya_sale_production_capacity/wizard/final_packing_review_wizard.py
+132854f12b8aed5f4b132e6d0bcaf476e85dfbf911f634f5914606ea5fcc4663  ya_store_ro/models/packing_lock.py
 AFTER
-install -d -m 0755 "$dropin_dir"
-cat > "$dropin" <<'UNIT'
-[Service]
-Environment=YA_DESIGN_B_UAT02=1
-UNIT
+
+db_sql -c "INSERT INTO ir_config_parameter (key, value) VALUES ('ya.design_b.enabled', '1')"
+parameter_created=1
+if [[ -f $old_dropin ]]; then rm -- "$old_dropin"; fi
 systemctl daemon-reload
 systemctl restart "$service"
 status=$(curl -sS --retry 12 --retry-connrefused --retry-delay 1 --max-time 10 \
@@ -235,4 +643,4 @@ status=$(curl -sS --retry 12 --retry-connrefused --retry-delay 1 --max-time 10 \
 [[ $status == 200 ]]
 systemctl is-active --quiet "$service"
 armed=0
-printf 'UAT02_DESIGN_B_ENABLED HTTP=%s BACKUP=%s\n' "$status" "$work"
+printf 'UAT02_DESIGN_B_DATABASE_SETTING_ENABLED HTTP=%s BACKUP=%s\n' "$status" "$work"

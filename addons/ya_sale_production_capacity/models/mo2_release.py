@@ -6,7 +6,7 @@ or mrp.production.ya_packing_batch_line_id (immutable MO1 linkage).
 No SO/RO fulfillment or real PCK transfer is created by this method.
 
 S1 release opens H-1 15:30 WIB after SO cutoff H-1 15:00.
-S2/S3 policies unresolved -> fail closed. Only clone allowed.
+S2/S3 policies unresolved -> fail closed. Design B must be enabled.
 """
 from collections import defaultdict
 from datetime import datetime, time, timedelta
@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
-from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as CLONE_DB, lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 
 from .mo2_priority_rules import calculate_mo2_release, Mo2PriorityError
 
@@ -35,7 +35,7 @@ def _integer_qty(uom, qty, target_uom, label, allow_zero=True):
 
 
 def _restricted_create(env):
-    return (env.cr.dbname == CLONE_DB and env.su and
+    return (design_b_enabled(env) and env.su and
             env.context.get(_INTERNAL_CONTEXT) is True)
 
 
@@ -68,7 +68,7 @@ class YaSaleMo2Finalization(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         if not _restricted_create(self.env):
-            raise UserError(_("Only locked clone MO2 release may create a finalization."))
+            raise UserError(_("Only a locked Design B MO2 release may create a finalization."))
         for vals in vals_list:
             batch = self.env["ya.packing.batch"].browse(vals.get("batch_id")).exists()
             if (not batch or batch.state != "production_ok" or
@@ -172,8 +172,8 @@ class YaPackingBatchMo2Release(models.Model):
         Published Planning. Callers must use the same slot transaction lock.
         """
         self.ensure_one()
-        if self.env.cr.dbname != CLONE_DB:
-            raise UserError(_("MO2 restricted to the RO_SO clone."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("MO2 requires the Design B database setting."))
         if not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
             raise UserError(_("Only YA Packing Admin can release MO2."))
         if self.ya_pp1_design_b_snapshot:

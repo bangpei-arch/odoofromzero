@@ -8,9 +8,9 @@ from collections import defaultdict
 from odoo import models, _
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
-from .pp1_native_sources import DB, PP1SourceError
+from .pp1_native_sources import PP1SourceError
 from .final_packing_supply import read_final_packing_kitchen_supply
 from .mo_scrap_native_source import read_mo_scrap_proof, read_kitchen_scrap_entitlement
 
@@ -20,12 +20,12 @@ class PackingBatchFinishedIntegration(models.Model):
 
     def _ya_fg_db_allowed(self):
         self.ensure_one()
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             return bool(self.ya_pp1_design_b_snapshot)
         return super()._ya_fg_db_allowed()
 
     def _ya_fg_validate_native_picking(self,picking,moves):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super()._ya_fg_validate_native_picking(picking,moves)
         # Native reservation, not manual forcing of quantity from physical stock.
         picking.action_confirm()
@@ -49,7 +49,7 @@ class PackingBatchFinishedIntegration(models.Model):
     def action_ya_fg_open_transfers(self):
         self.ensure_one()
         action=super().action_ya_fg_open_transfers()
-        if self.env.cr.dbname==DB and self.ya_pp1_design_b_snapshot:
+        if design_b_enabled(self.env) and self.ya_pp1_design_b_snapshot:
             finals=self.env["ya.sale.mo2.finalization"].sudo().search([("batch_id","=",self.id)])
             ids=(self.ya_fg_transfer_ids.ids+finals.line_ids.ya_mo2_fg_picking_ids.ids)
             action["domain"]=[("id","in",ids)]
@@ -61,7 +61,7 @@ class PackingBatchFinishedIntegration(models.Model):
         Fase1 retains its original generator unchanged.
         """
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.ya_pp1_design_b_snapshot:
+        if not design_b_enabled(self.env) or not self.ya_pp1_design_b_snapshot:
             raise UserError(_("Net FG is Design B only."))
         groups=defaultdict(dict)
         company=self.env.company
@@ -101,7 +101,7 @@ class PackingBatchFinishedIntegration(models.Model):
 
     def action_ya_fg_move_to_packing(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super().action_ya_fg_move_to_packing()
         if not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
             raise UserError(_("Packing Admin required for Design B FG."))

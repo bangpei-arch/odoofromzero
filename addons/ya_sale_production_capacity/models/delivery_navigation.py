@@ -1,7 +1,7 @@
 """Open issued native Fase2 deliveries and receipts; no generation or stock mutation."""
 from odoo import api, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 
 
 class DeliveryNavigation(models.Model):
@@ -13,7 +13,7 @@ class DeliveryNavigation(models.Model):
             "mrp.group_mrp_manager", "ya_store_ro.group_ya_packing_admin",
             "stock.group_stock_manager")):
             raise UserError(_("Akses DO Customer & Toko tidak diizinkan."))
-        if self.env.cr.dbname != DB:
+        if not design_b_enabled(self.env):
             return self.env.ref("ya_packing_store_delivery.action_ya_store_distribution_batches").read()[0]
         # Sudo only to obtain approved document identities. Native picking
         # search and resulting action retain actor ACLs and record rules.

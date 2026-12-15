@@ -5,9 +5,9 @@ scrap and PCK scrap are not part of this kitchen FG posting extension.
 """
 from odoo import api, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
-from .pp1_native_sources import DB, PP1SourceError
+from .pp1_native_sources import PP1SourceError
 from .mo_scrap_native_source import read_mo_scrap_proof
 from .mo_scrap_reconciliation_rules import units, ScrapReconciliationError
 
@@ -19,7 +19,7 @@ _PROOF_FIELDS={"production_id","product_id","company_id","product_uom_id",
 
 
 def design_b_batch(mo, product):
-    if not mo or mo.env.cr.dbname!=DB or product!=mo.product_id:
+    if not mo or not design_b_enabled(mo.env) or product!=mo.product_id:
         return mo.env["ya.packing.batch"].browse()
     mo=mo.sudo()
     batch=mo.ya_packing_batch_line_id.batch_id
@@ -40,18 +40,18 @@ class DesignBFinishedScrap(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super().create(vals_list)
         with self.env.cr.savepoint():
             scraps=super().create(vals_list)
-            if self.env.cr.dbname==DB:
+            if design_b_enabled(self.env):
                 for scrap in scraps:
                     if scrap._ya_design_b_fg_batch() and (scrap.state!="draft" or scrap.move_ids):
                         raise UserError(_("Create Scrap in Draft; use native Validate."))
             return scraps
 
     def write(self, vals):
-        if self.env.cr.dbname==DB and self.env.context.get("_ya_fg_scrap_post_token") is not _POST_TOKEN:
+        if design_b_enabled(self.env) and self.env.context.get("_ya_fg_scrap_post_token") is not _POST_TOKEN:
             if _PROOF_FIELDS.intersection(vals):
                 for scrap in self:
                     mo=self.env["mrp.production"].browse(vals["production_id"]) if "production_id" in vals else scrap.production_id
@@ -62,7 +62,7 @@ class DesignBFinishedScrap(models.Model):
         return super().write(vals)
 
     def do_scrap(self):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super().do_scrap()
         with self.env.cr.savepoint():
             for scrap in self:
@@ -161,7 +161,7 @@ class DesignBManufacturingScrapAction(models.Model):
     def button_scrap(self):
         self.ensure_one()
         action=super().button_scrap()
-        if self.env.cr.dbname!=DB or self.state!="done":
+        if not design_b_enabled(self.env) or self.state!="done":
             return action
         self.check_access("read")
         batch=design_b_batch(self,self.product_id)

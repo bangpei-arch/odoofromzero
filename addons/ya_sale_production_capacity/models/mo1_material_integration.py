@@ -6,8 +6,7 @@ generation in clone. Original Fase1 runtime remains unchanged.
 """
 from odoo import api, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from .mr_stage_rules import ISSUE_TOKEN
 
 
@@ -16,12 +15,12 @@ class PackingBatchMo1Material(models.Model):
 
     def _ya_mr_batch_db_allowed(self):
         self.ensure_one()
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             return bool(self.sudo().ya_pp1_design_b_snapshot)
         return super()._ya_mr_batch_db_allowed()
 
     def _mr_guard(self):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             self.ensure_one()
             lock_ro_slot(self.env.cr,self.delivery_date,self.slot)
             self.env.invalidate_all()
@@ -31,7 +30,7 @@ class PackingBatchMo1Material(models.Model):
         return super()._mr_guard()
 
     def action_mr_generate_native_transfers(self):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             self.ensure_one()
             if self.env.context.get("_ya_mr_issue_token") is not ISSUE_TOKEN:
                 return self._ya_mr_open_stage("mr1")
@@ -41,7 +40,7 @@ class PackingBatchMo1Material(models.Model):
         return super().action_mr_generate_native_transfers()
 
     def _mr_native_demand_qty(self, line):
-        if self.env.cr.dbname != DB:
+        if not design_b_enabled(self.env):
             return super()._mr_native_demand_qty(line)
         decision = self._ya_mr_decision_for_issue("mr1")
         rows = [r for r in decision.facts["rows"]
@@ -52,12 +51,12 @@ class PackingBatchMo1Material(models.Model):
         return rows[0]["transfer"]
 
     def action_mr_open_pick_confirmations(self):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             raise UserError(_("Gunakan Buat Internal Transfers Odoo untuk MR1 Design B."))
         return super().action_mr_open_pick_confirmations()
 
     def action_mr_print(self):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             raise UserError(_("Print Picking Operations / Delivery Slip dari Internal Transfer native."))
         return super().action_mr_print()
 
@@ -66,12 +65,12 @@ class MaterialRequirementMo1Wizard(models.TransientModel):
     _inherit="ya.material.requirement.wizard"
 
     def _ya_mr_calculate_db_allowed(self):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             return True
         return super()._ya_mr_calculate_db_allowed()
 
     def action_calculate(self):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             self.ensure_one()
             if not self.delivery_date or not self.slot:
                 raise UserError(_("Pilih tanggal kirim dan slot."))
@@ -92,7 +91,7 @@ class StockPickingMR1Origin(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         # Keep the old prefix: Fase1 duplicate detection searches that prefix.
-        if self.env.cr.dbname == DB:
+        if design_b_enabled(self.env):
             vals_list = [dict(vals) for vals in vals_list]
             for vals in vals_list:
                 batch = self.env["ya.packing.batch"].sudo().browse(vals.get("ya_mr_batch_id")).exists()

@@ -7,7 +7,8 @@ from collections import defaultdict
 from markupsafe import Markup
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB, read_pp1_sources, require
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import read_pp1_sources, require
 from .consolidation_cutoff_gate import current_clock
 from .pp1_design_b_rules import plan_pp1
 from .mo2_owner_so_first_rules import plan_so_first_only
@@ -41,7 +42,7 @@ class SaleOrderCapacityDisplay(models.Model):
     def _compute_ya_capacity_display(self):
         for order in self:
             order.ya_capacity_display=False
-            if (order.env.cr.dbname!=DB or not order.ya_is_capacity_so
+            if (not design_b_enabled(order.env) or not order.ya_is_capacity_so
                     or order.state not in ("draft","sent")
                     or not order.env.user.has_group("sales_team.group_sale_salesman")):
                 continue

@@ -2,10 +2,9 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from ..models.final_packing_review import _TOKEN, GROUP
-from ..models.pp1_native_sources import DB
 from ..models.final_packing_demand import read_final_packing_demand
 from ..models.final_packing_proposal_rules import build_proposal_template, validate_proposal, source_digest, auto_allocate, PRORATA_POLICY, key
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from odoo.addons.ya_store_ro.models.allocation_rules import allocate_capacity_prorata, allocate_surplus_prorata
 
 
@@ -22,8 +21,8 @@ class FinalPackingReviewWizard(models.TransientModel):
 
     def _guard(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Packing Admin di clone RO_SO diperlukan."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group(GROUP):
+            raise UserError(_("Packing Admin saat Design B aktif diperlukan."))
         self.check_access("write")
         self.batch_id.check_access("read")
         lock_ro_slot(self.env.cr,self.batch_id.delivery_date,self.batch_id.slot)

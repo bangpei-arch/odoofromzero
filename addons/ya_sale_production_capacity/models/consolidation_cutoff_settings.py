@@ -6,11 +6,10 @@ all configured SO deadlines) for its first affected delivery date.
 No cron, release, or reopening existing closed delivery dates.
 """
 import re
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB
 from .consolidation_cutoff_rules import DEFAULT_POLICY, DISPATCH, schedule
 
 
@@ -45,7 +44,7 @@ class ConsolidationCutoffSettings(models.Model):
     def init(self):
         # Technical synchronization only; no ORM/RPC model or stock ledger.
         # Upgrade on the isolated clone before the new lock is used.
-        if self.env.cr.dbname == DB:
+        if design_b_enabled(self.env):
             self.env.cr.execute("""
                 CREATE TABLE IF NOT EXISTS ya_consolidation_slot_fence (
                     delivery_date date NOT NULL,
@@ -65,15 +64,15 @@ class ConsolidationCutoffSettings(models.Model):
 
     @api.model
     def _policy_for_delivery(self,day):
-        if self.env.cr.dbname!=DB:
-            raise UserError(_("Cutoff Settings hanya untuk clone RO_SO."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("Cutoff Settings hanya saat Design B aktif."))
         version=self.sudo().search([("effective_date","<=",day)],order="effective_date desc",limit=1)
         return (version._policy(),version.id) if version else (DEFAULT_POLICY,False)
 
     @api.model_create_multi
     def create(self,vals_list):
-        if self.env.cr.dbname!=DB or not self.env.user.has_group("base.group_system"):
-            raise UserError(_("Hanya Settings Administrator di clone RO_SO."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("base.group_system"):
+            raise UserError(_("Hanya Settings Administrator saat Design B aktif."))
         if len(vals_list)!=1:
             raise UserError(_("Simpan satu versi pengaturan pada satu waktu."))
         # Serialize settings writers. No date-slot locks are taken in this
@@ -163,8 +162,8 @@ class ConsolidationSpecialCutoff(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if self.env.cr.dbname != DB or not self.env.user.has_group("base.group_system"):
-            raise UserError(_("Special Cutoff hanya untuk Settings Administrator di clone RO_SO."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("base.group_system"):
+            raise UserError(_("Special Cutoff hanya untuk Settings Administrator saat Design B aktif."))
         if len(vals_list) != 1:
             raise UserError(_("Simpan satu Special Cutoff pada satu waktu."))
         # Same date-slot transaction fence as Confirm RO/SO and PP1/PP2.

@@ -1,12 +1,12 @@
 """YA commercial SO confirmation is tied to protected kitchen capacity.
 
-Only the RO_SO test clone may confirm YA capacity orders. Standard Sales
+YA capacity orders require the Design B database setting. Standard Sales
 Quotations remain native and are not subject to YA manufacturing guards.
 """
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
-from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 
 
 class SaleOrder(models.Model):
@@ -143,8 +143,8 @@ class SaleOrder(models.Model):
         PCK shipment must be created and linked by Packing later.
         """
         self.ensure_one()
-        if self.env.cr.dbname != DESIGN_B_DB:
-            raise UserError(_('YA Confirm integration may run only on the RO_SO clone.'))
+        if not design_b_enabled(self.env):
+            raise UserError(_('YA Confirm integration requires Design B to be enabled.'))
         if not self.ya_is_capacity_so or self.state not in ('draft', 'sent'):
             raise UserError(_('Expected one YA Draft/Sent quotation.'))
         reserved = self.env['ya.sale.capacity.reservation'].sudo().search_count([

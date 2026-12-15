@@ -2,10 +2,9 @@
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_sale_production_capacity.models.pp1_native_sources import DB
 from odoo.addons.ya_sale_production_capacity.models.pp1_review_contract import read_locked_review
 from odoo.addons.ya_sale_production_capacity.models.consolidation_cutoff_gate import current_clock
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 
 
 class YaConsolidationReviewWizard(models.TransientModel):
@@ -45,8 +44,8 @@ class YaConsolidationReviewWizard(models.TransientModel):
 
     def action_review(self):
         self.ensure_one()
-        if self.env.cr.dbname != DB or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
-            raise UserError(_("Preview Fase 2 hanya untuk Packing Admin di clone RO_SO."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
+            raise UserError(_("Preview Fase 2 hanya untuk Packing Admin saat Design B aktif."))
         if not self.delivery_date or self.stage not in ("pp1","pp2") or self.slot not in ("S1","S2","S3"):
             raise UserError(_("Pilih tanggal kirim dan slot."))
         lock_ro_slot(self.env.cr, self.delivery_date, self.slot)
@@ -109,8 +108,8 @@ class YaConsolidationReviewWizard(models.TransientModel):
 
     def action_release(self):
         self.ensure_one()
-        if self.env.cr.dbname != DB or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
-            raise UserError(_("Produksi OK hanya untuk Packing Admin di clone RO_SO."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
+            raise UserError(_("Produksi OK hanya untuk Packing Admin saat Design B aktif."))
         self.check_access("write")
         day,slot,stage=self.delivery_date,self.slot,self.stage
         if not day or slot not in ("S1","S2","S3") or stage not in ("pp1","pp2"):

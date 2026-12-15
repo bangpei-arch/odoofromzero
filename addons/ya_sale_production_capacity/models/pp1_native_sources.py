@@ -6,8 +6,9 @@ Ledger is the current confirmed SO kitchen promise, not physical stock.
 """
 from collections import defaultdict
 from odoo import fields
-from odoo.addons.ya_store_ro.models.packing_lock import DESIGN_B_DB as DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from .pp1_design_b_rules import plan_pp1
+
 
 class PP1SourceError(ValueError):
     pass
@@ -22,7 +23,7 @@ def whole(value, label):
     return int(round(value))
 
 def read_pp1_sources(env, delivery_date, slot, company):
-    require(env.cr.dbname == DB, "Wrong database")
+    require(design_b_enabled(env), "Wrong database")
     delivery = fields.Date.to_date(delivery_date)
     require(delivery and slot in ("S1", "S2", "S3"), "Invalid date/slot")
     company.ensure_one()

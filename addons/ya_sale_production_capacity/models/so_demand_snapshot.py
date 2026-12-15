@@ -1,9 +1,9 @@
-"""Immutable confirmation-time commercial demand for YA SO, clone only."""
+"""Immutable confirmation-time commercial demand for YA SO in Design B."""
 import hashlib
 import json
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 
 _TOKEN = object()
 
@@ -25,7 +25,7 @@ class SaleOrderDemandSnapshot(models.Model):
     def write(self, vals):
         if "ya_confirmed_demand_snapshot" in vals:
             self.ensure_one()
-            if (self.env.cr.dbname!=DB or self.env.context.get("_ya_so_demand_token") is not _TOKEN
+            if (not design_b_enabled(self.env) or self.env.context.get("_ya_so_demand_token") is not _TOKEN
                     or self.state not in ("draft","sent") or not self.ya_is_capacity_so
                     or self.ya_confirmed_demand_snapshot):
                 raise UserError(_("YA confirmed demand snapshot is immutable."))
@@ -33,7 +33,7 @@ class SaleOrderDemandSnapshot(models.Model):
 
     def _ya_freeze_confirmed_demand(self, booking, ledger):
         self.ensure_one()
-        if (self.env.cr.dbname!=DB or not self.ya_is_capacity_so
+        if (not design_b_enabled(self.env) or not self.ya_is_capacity_so
                 or self.state not in ("draft","sent")
                 or not self.env.user.has_group("sales_team.group_sale_salesman")
                 or self.ya_confirmed_demand_snapshot):

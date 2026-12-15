@@ -6,9 +6,8 @@ apply before the first saved version. No guessed SO cutoff for S2/S3.
 from datetime import datetime, timezone
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from .consolidation_cutoff_rules import clock_state, WIB
-from .pp1_native_sources import DB
 
 
 def utc_now():
@@ -16,8 +15,8 @@ def utc_now():
 
 
 def current_clock(env, delivery_date, slot):
-    if env.cr.dbname != DB:
-        raise UserError(_("Cutoff Fase 2 hanya untuk clone RO_SO."))
+    if not design_b_enabled(env):
+        raise UserError(_("Cutoff Fase 2 hanya saat Design B aktif."))
     try:
         day=fields.Date.to_date(delivery_date)
         policy,version_id=env["ya.consolidation.cutoff.settings"]._policy_for_delivery(day)
@@ -64,7 +63,7 @@ _CONFIRM_TOKEN=object()
 
 def _lock_ro_parents(records):
     """Shared slot lock for original demand changes, including Draft edits."""
-    if records.env.cr.dbname!=DB:
+    if not design_b_enabled(records.env):
         return
     records.check_access("read")
     keys={(r.delivery_date,r.slot) for r in records}
@@ -77,7 +76,7 @@ def _lock_ro_parents(records):
 
 
 def _guard_confirmed_qty(lines):
-    if lines.env.cr.dbname!=DB:
+    if not design_b_enabled(lines.env):
         return
     _lock_ro_parents(lines.mapped("ro_id"))
     for ro in lines.mapped("ro_id").filtered(lambda r:r.state=="confirmed"):
@@ -86,7 +85,7 @@ def _guard_confirmed_qty(lines):
 
 
 def guard_ro_confirm(records, vals):
-    if records.env.cr.dbname != DB or vals.get("state") != "confirmed":
+    if not design_b_enabled(records.env) or vals.get("state") != "confirmed":
         return
     if {"delivery_date","slot","planning_id","store_warehouse_id"}.intersection(vals):
         raise UserError(_("Jangan ubah jadwal/identitas RO bersamaan dengan Confirm."))
@@ -107,7 +106,7 @@ class OrdinaryROCutoff(models.Model):
     _inherit="ya.store.ro"
 
     def action_confirm(self):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super().action_confirm()
         self.ensure_one()
         with self.env.cr.savepoint():
@@ -117,7 +116,7 @@ class OrdinaryROCutoff(models.Model):
 
     @api.model_create_multi
     def create(self,vals_list):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super().create(vals_list)
         # Existing imports must create Draft then use native confirmation.
         if any(v.get("state","draft")!="draft" for v in vals_list) or self.env.context.get("default_state","draft")!="draft":
@@ -137,7 +136,7 @@ class PackageROCutoff(models.Model):
     _inherit="ya.package.store.ro"
 
     def action_confirm(self):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super().action_confirm()
         self.ensure_one()
         with self.env.cr.savepoint():
@@ -147,7 +146,7 @@ class PackageROCutoff(models.Model):
 
     @api.model_create_multi
     def create(self,vals_list):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return super().create(vals_list)
         with self.env.cr.savepoint():
             rows=super().create(vals_list)
@@ -164,7 +163,7 @@ class OrdinaryROLineCutoff(models.Model):
     _inherit="ya.store.ro.line"
 
     def write(self,vals):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             _guard_confirmed_qty(self)
         return super().write(vals)
 
@@ -173,7 +172,7 @@ class PackageROLineCutoff(models.Model):
     _inherit="ya.package.store.ro.line"
 
     def write(self,vals):
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             _guard_confirmed_qty(self)
             if "ro_id" in vals:
                 raise UserError(_("Jangan pindahkan baris Paket RO. Buat baris baru pada Draft RO."))

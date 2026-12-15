@@ -4,9 +4,9 @@ No new allocation algorithm, no DO, no native stock posting at approval.
 """
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from .final_packing_review import GROUP
-from .pp1_native_sources import DB, PP1SourceError
+from .pp1_native_sources import PP1SourceError
 from .final_packing_demand import read_final_packing_demand
 from .final_packing_proposal_rules import validate_proposal, source_digest
 from .final_packing_assembly_bridge import _qa_create_native_paket_assembly
@@ -28,7 +28,7 @@ class FinalPackingRelease(models.Model):
 
     @api.model_create_multi
     def create(self,vals_list):
-        if (self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP)
+        if (not design_b_enabled(self.env) or not self.env.user.has_group(GROUP)
                 or self.env.context.get("_ya_final_release_token") is not _TOKEN):
             raise UserError(_("Release hanya melalui review Post Produksi."))
         return super().create(vals_list)
@@ -58,8 +58,8 @@ class FinalPackingReviewRelease(models.Model):
 
     def action_release_paket(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Packing Admin di clone RO_SO diperlukan."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group(GROUP):
+            raise UserError(_("Packing Admin saat Design B aktif diperlukan."))
         self.check_access("read")
         batch=self.batch_id
         batch.check_access("read")
@@ -94,8 +94,8 @@ class FinalPackingReviewRelease(models.Model):
 
     def action_open_released_paket(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Packing Admin di clone RO_SO diperlukan."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group(GROUP):
+            raise UserError(_("Packing Admin saat Design B aktif diperlukan."))
         self.check_access("read")
         release=self.release_ids
         if len(release)!=1:
@@ -109,7 +109,7 @@ class PackingBatchReleasedReviewGuard(models.Model):
 
     def action_ya_final_packing_review(self):
         self.ensure_one()
-        if self.env.cr.dbname==DB:
+        if design_b_enabled(self.env):
             self.check_access("read")
             if self.env["ya.final.packing.release"].sudo().search_count([("batch_id","=",self.id)]):
                 raise UserError(_("Final Packing sudah release; buka Riwayat Review Alokasi."))

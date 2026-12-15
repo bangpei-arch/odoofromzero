@@ -1,8 +1,7 @@
 """Date/slot closing: actual business event, independent of preparation queue."""
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 
 GROUP = "ya_store_ro.group_ya_packing_admin"
 TOKEN = object()
@@ -24,7 +23,7 @@ class ClosingLifecycle(models.Model):
     _unique_key = models.Constraint("UNIQUE(delivery_date,slot,stage)", "Closing harus unik.")
 
     def init(self):
-        if self.env.cr.dbname == DB:
+        if design_b_enabled(self.env):
             # One-time migration boundary. Never reopen an old elapsed SO cutoff.
             params = self.env["ir.config_parameter"].sudo()
             if not params.get_param(EPOCH):
@@ -32,12 +31,12 @@ class ClosingLifecycle(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if self.env.cr.dbname != DB or self.env.context.get("_ya_closing_token") is not TOKEN:
+        if not design_b_enabled(self.env) or self.env.context.get("_ya_closing_token") is not TOKEN:
             raise UserError(_("Gunakan aksi Closing PP1 / PP2."))
         return super().create(vals_list)
 
     def write(self, vals):
-        if self.env.cr.dbname != DB or self.env.context.get("_ya_closing_token") is not TOKEN:
+        if not design_b_enabled(self.env) or self.env.context.get("_ya_closing_token") is not TOKEN:
             raise UserError(_("Gunakan aksi Closing PP1 / PP2."))
         if set(vals) - {"closed_at","closed_by"} or any(self.mapped("closed_at")):
             raise UserError(_("Riwayat Closing tidak boleh diubah."))
@@ -54,7 +53,7 @@ class ClosingLifecycle(models.Model):
     @api.model
     def _set_mode(self, day, slot, stage, mode):
         from .consolidation_cutoff_gate import current_clock
-        if self.env.cr.dbname != DB or not self.env.user.has_group("base.group_system"):
+        if not design_b_enabled(self.env) or not self.env.user.has_group("base.group_system"):
             raise UserError(_("Hanya Settings Administrator dapat memilih metode Closing."))
         if stage not in DEFAULT or mode not in ("manual","scheduled"):
             raise UserError(_("Metode Closing tidak valid."))
@@ -71,7 +70,7 @@ class ClosingLifecycle(models.Model):
     @api.model
     def _close(self, day, slot, stage):
         from .consolidation_cutoff_gate import current_clock
-        if self.env.cr.dbname != DB or not self.env.user.has_group(GROUP):
+        if not design_b_enabled(self.env) or not self.env.user.has_group(GROUP):
             raise UserError(_("Hanya Packing Admin dapat melakukan Closing."))
         if stage not in DEFAULT:
             raise UserError(_("Tahap Closing tidak valid."))
@@ -102,7 +101,7 @@ class ManufacturingClosingGate(models.Model):
     _inherit = "mrp.production"
 
     def _ya_check_pp2_before_production(self):
-        if self.env.cr.dbname != DB:
+        if not design_b_enabled(self.env):
             return
         for mo in self:
             batch=mo.sudo().ya_packing_batch_line_id.batch_id

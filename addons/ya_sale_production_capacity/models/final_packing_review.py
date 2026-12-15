@@ -1,7 +1,7 @@
 """Final Packing review evidence. No native document generation here."""
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from .final_packing_proposal_rules import source_digest
 
 _TOKEN=object()
@@ -42,7 +42,7 @@ class FinalPackingReview(models.Model):
 
     @api.model_create_multi
     def create(self,vals_list):
-        if (self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP)
+        if (not design_b_enabled(self.env) or not self.env.user.has_group(GROUP)
                 or self.env.context.get("_ya_final_review_token") is not _TOKEN):
             raise UserError(_("Simpan review melalui Post Produksi."))
         return super().create(vals_list)
@@ -57,7 +57,7 @@ class FinalPackingReview(models.Model):
     def _verified_evidence(self):
         self.ensure_one()
         data=self.evidence
-        if (self.env.cr.dbname!=DB or self.company_id!=self.env.company
+        if (not design_b_enabled(self.env) or self.company_id!=self.env.company
                 or source_digest(data)!=self.evidence_digest
                 or source_digest(data["demand"])!=self.source_digest
                 or data["proposal"]["batch_id"]!=self.batch_id.id):
@@ -70,16 +70,16 @@ class PackingBatchFinalReview(models.Model):
 
     def action_ya_final_packing_review(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Packing Admin di clone RO_SO diperlukan."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group(GROUP):
+            raise UserError(_("Packing Admin saat Design B aktif diperlukan."))
         self.check_access("read")
         wizard=self.env["ya.final.packing.review.wizard"].create({"batch_id":self.id})
         return wizard.action_refresh()
 
     def action_ya_final_packing_review_history(self):
         self.ensure_one()
-        if self.env.cr.dbname!=DB or not self.env.user.has_group(GROUP):
-            raise UserError(_("Packing Admin di clone RO_SO diperlukan."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group(GROUP):
+            raise UserError(_("Packing Admin saat Design B aktif diperlukan."))
         self.check_access("read")
         return dict(type="ir.actions.act_window",name=_("Riwayat Review Post Produksi"),
                     res_model="ya.final.packing.review",view_mode="list,form",

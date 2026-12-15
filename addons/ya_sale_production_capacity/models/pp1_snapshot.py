@@ -8,7 +8,8 @@ semantics. Downstream Design B readers must use the frozen source facts.
 """
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB, PP1SourceError
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import PP1SourceError
 from .pp1_mo1_proposals import prepare_mo1_proposals
 from .pp1_review_contract import source_digest
 
@@ -21,18 +22,18 @@ class PackingBatchDesignB(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if self.env.cr.dbname == DB and any(not v.get("ya_pp1_design_b_snapshot") for v in vals_list):
+        if design_b_enabled(self.env) and any(not v.get("ya_pp1_design_b_snapshot") for v in vals_list):
             raise UserError(_("Gunakan Review PP1 / PP2 Fase 2; batch legacy baru diblokir di clone."))
         if any("ya_pp1_design_b_snapshot" in v for v in vals_list):
-            if (self.env.cr.dbname != DB
+            if (not design_b_enabled(self.env)
                     or self.env.context.get("_ya_pp1_snapshot_token") is not _TOKEN
                     or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin")):
                 raise UserError(_("Design B snapshot may only be created by its release core."))
         return super().create(vals_list)
 
     def write(self, vals):
-        if self.env.cr.dbname == DB and vals.get("state") == "production_ok" and any(not b.ya_pp1_design_b_snapshot for b in self):
-            raise UserError(_("Release batch legacy diblokir di clone RO_SO."))
+        if design_b_enabled(self.env) and vals.get("state") == "production_ok" and any(not b.ya_pp1_design_b_snapshot for b in self):
+            raise UserError(_("Release batch legacy diblokir saat Design B aktif."))
         if "ya_pp1_design_b_snapshot" in vals:
             raise UserError(_("Design B PP1 snapshot is immutable."))
         if any(b.ya_pp1_design_b_snapshot for b in self):
@@ -57,8 +58,8 @@ class PackingBatchDesignB(models.Model):
     @api.model
     def _ya_create_pp1_design_b_release_core(self, delivery_date, slot, expected_digest):
         """Atomic internal core; NOT an authorized operational entry point."""
-        if self.env.cr.dbname != DB or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
-            raise UserError(_("Design B release core restricted to clone Packing Admin."))
+        if not design_b_enabled(self.env) or not self.env.user.has_group("ya_store_ro.group_ya_packing_admin"):
+            raise UserError(_("Design B release requires Packing Admin access in an enabled database."))
         with self.env.cr.savepoint():
             try:
                 prepared = prepare_mo1_proposals(
@@ -131,7 +132,7 @@ class PackingBatchLineDesignB(models.Model):
 
     @api.model
     def action_generate_selected_mo(self,*args,**kwargs):
-        if self.env.cr.dbname == DB:
+        if design_b_enabled(self.env):
             raise UserError(_("Gunakan Produksi OK 1 dari Review PP1 / PP2 Fase 2."))
         return super().action_generate_selected_mo(*args,**kwargs)
 

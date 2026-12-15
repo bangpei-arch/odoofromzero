@@ -11,8 +11,7 @@ from markupsafe import Markup
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.tools import float_round
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
 from .consolidation_cutoff_gate import current_clock
 from .mr_stage_rules import DEFAULT_MODE, ISSUE_TOKEN, stage_quantity
 
@@ -69,7 +68,7 @@ class MrStageDecision(models.Model):
 
     @api.model_create_multi
     def create(self,vals_list):
-        if self.env.cr.dbname!=DB or self.env.context.get("_ya_mr_issue_token") is not ISSUE_TOKEN:
+        if not design_b_enabled(self.env) or self.env.context.get("_ya_mr_issue_token") is not ISSUE_TOKEN:
             raise UserError(_("Gunakan Siapkan MR1 / MR2."))
         return super().create(vals_list)
 
@@ -118,8 +117,8 @@ class PackingBatchMRPolicy(models.Model):
     def _ya_mr_stage_guard(self,stage):
         self.ensure_one()
         self.check_access("read")
-        if self.env.cr.dbname!=DB or stage not in DEFAULT_MODE:
-            raise UserError(_("Material Requirement Fase 2 hanya di clone RO_SO."))
+        if not design_b_enabled(self.env) or stage not in DEFAULT_MODE:
+            raise UserError(_("Material Requirement Fase 2 hanya saat Design B aktif."))
         self._mr_guard()
         if not self.env.user.has_group("stock.group_stock_manager"):
             raise UserError(_("Inventory Administrator diperlukan untuk menerbitkan MR."))

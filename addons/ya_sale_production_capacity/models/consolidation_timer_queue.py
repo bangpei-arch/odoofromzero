@@ -1,8 +1,8 @@
 """Demand-driven preparation queue; cron optional, no release or stock operations."""
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB, PP1SourceError
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled, lock_ro_slot
+from .pp1_native_sources import PP1SourceError
 from .pp1_review_contract import read_locked_review
 from .consolidation_cutoff_gate import current_clock
 
@@ -32,12 +32,12 @@ class ConsolidationTimerQueue(models.Model):
 
     @api.model_create_multi
     def create(self,vals_list):
-        if self.env.cr.dbname!=DB or self.env.context.get("_ya_timer_token") is not _TOKEN:
+        if not design_b_enabled(self.env) or self.env.context.get("_ya_timer_token") is not _TOKEN:
             raise UserError(_("Antrean dibuat oleh timer konsolidasi."))
         return super().create(vals_list)
 
     def write(self,vals):
-        if self.env.cr.dbname!=DB or self.env.context.get("_ya_timer_token") is not _TOKEN:
+        if not design_b_enabled(self.env) or self.env.context.get("_ya_timer_token") is not _TOKEN:
             raise UserError(_("Antrean diperbarui oleh timer konsolidasi."))
         if {"delivery_date","slot","stage"}.intersection(vals):
             raise UserError(_("Identitas antrean tidak boleh berubah."))
@@ -49,7 +49,7 @@ class ConsolidationTimerQueue(models.Model):
 
     @api.model
     def _cron_prepare_consolidation(self):
-        if self.env.cr.dbname!=DB:
+        if not design_b_enabled(self.env):
             return
         if not self.env.user.has_group(GROUP):
             raise UserError(_("User Scheduled Action harus Packing Admin."))
@@ -58,8 +58,8 @@ class ConsolidationTimerQueue(models.Model):
     def action_refresh_queue(self):
         # List object buttons pass record IDs; server actions call an empty recordset.
         # Both entrypoints refresh the same global queue, irrespective of selection.
-        if self.env.cr.dbname != DB:
-            raise UserError(_("Antrean P1/P2 hanya tersedia di database Design B yang aktif."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("Desain B belum diaktifkan untuk database ini."))
         if not self.env.user.has_group(GROUP):
             raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
         self._refresh_demand_queue()
@@ -166,8 +166,8 @@ class ConsolidationTimerQueue(models.Model):
 
     def action_open_review(self):
         self.ensure_one()
-        if self.env.cr.dbname != DB:
-            raise UserError(_("Antrean P1/P2 hanya tersedia di database Design B yang aktif."))
+        if not design_b_enabled(self.env):
+            raise UserError(_("Desain B belum diaktifkan untuk database ini."))
         if not self.env.user.has_group(GROUP):
             raise UserError(_("Hanya Packing Admin yang dapat membuka antrean P1/P2."))
         self.check_access("read")

@@ -1,7 +1,7 @@
 """Read-only stage register: one row per released MR stage, no duplicated business data."""
 from odoo import api, fields, models, tools, _
 from odoo.exceptions import UserError
-from .pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from .mr_stage_rules import DEFAULT_MODE
 from .mr_stage_policy import MODES
 
@@ -59,7 +59,7 @@ class MrStageRegister(models.Model):
     def _guard(self):
         self.ensure_one()
         self.check_access("read")
-        if (self.env.cr.dbname != DB or self.company_id != self.env.company
+        if (not design_b_enabled(self.env) or self.company_id != self.env.company
                 or not (self.env.user.has_group("mrp.group_mrp_manager")
                         or self.env.user.has_group("ya_store_ro.group_ya_packing_admin"))):
             raise UserError(_("Material Requirement tidak tersedia untuk database/perusahaan ini."))
@@ -70,7 +70,7 @@ class MrStageRegister(models.Model):
             row.mo_count = row.kitchen_count = row.transfer_count = 0
             row.mode_label = False
             row.status = "review"
-            if self.env.cr.dbname != DB or row.company_id != self.env.company:
+            if not design_b_enabled(self.env) or row.company_id != self.env.company:
                 continue
             batch=row.batch_id
             mos=(batch.line_ids.mapped("mo_id") if row.stage=="mr1"
@@ -95,7 +95,7 @@ class MrStageRegister(models.Model):
         from collections import defaultdict
         for row in self:
             row.plan_html=row.material_html=row.decision_html=False
-            if self.env.cr.dbname != DB or row.company_id != self.env.company:
+            if not design_b_enabled(self.env) or row.company_id != self.env.company:
                 continue
             batch=row.batch_id
             mos=(batch.line_ids.mapped("mo_id") if row.stage=="mr1"
@@ -132,7 +132,7 @@ class MrStageRegister(models.Model):
 
     @api.model
     def action_open_register(self):
-        if self.env.cr.dbname != DB:
+        if not design_b_enabled(self.env):
             return self.env.ref("ya_material_requirement.action_ya_material_batch").read()[0]
         if not (self.env.user.has_group("mrp.group_mrp_manager")
                 or self.env.user.has_group("ya_store_ro.group_ya_packing_admin")):
