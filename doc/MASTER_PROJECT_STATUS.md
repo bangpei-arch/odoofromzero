@@ -93,7 +93,7 @@ Bukti dan histori: [Fase1](HANDOVER_ODOO_FROM_ZERO_2026-11-23_RO_TO_STORE_PASS.m
 | Source Document | Final label patch 588956c8 live DEV PASS; preserve existing prefix plus date-slot suffix, no history rewrite; broad universal addon HOLD. |
 | Reporting | All three installed DEV; details §6. |
 
-**Prioritas aktif 15 Des 2026 — DESIGN ONLY.** [BD, late SO, MO3, Final Packing dan analisis dampak](DESIGN_2026-12-15_YA_PRODUCTION_BD_LATE_SO.md). Owner menetapkan BD Excel sebagai prioritas terakhir PP1, PP1 manual, MO1 bisa berjalan sebelum PP2, keputusan tambahan produksi sebelum SO Confirm, PP2 terpisah dari penutupan SO. SO tetap prioritas dan dapat mengurangi RO sesudah PP2 hingga sebelum 20.00 H-1, Max tetap berlaku. MO3 insidental. Sisa BD prorata ke toko pemesan. SO Confirmed wajib dipenuhi penuh kecuali keadaan luar biasa. Pertahankan penerbitan DO Customer dan DO Toko setelah Final Packing dan perakitan Paket bila diperlukan. Usulan DO native saat Confirm dibatalkan. Cetakan persiapan dari SO bersifat opsional bila diperlukan. Belum ada perubahan runtime atau QA transaksi baru. Akses per akun tetap HOLD.
+**Prioritas aktif 15 Des 2026 — BD/PP1 SOURCE READY, DEV QA pending.** [BD, late SO, MO3, Final Packing dan analisis dampak](DESIGN_2026-12-15_YA_PRODUCTION_BD_LATE_SO.md). Owner menetapkan BD Excel sebagai prioritas terakhir PP1, PP1 manual, MO1 bisa berjalan sebelum PP2, keputusan tambahan produksi sebelum SO Confirm, PP2 terpisah dari penutupan SO. SO tetap prioritas dan dapat mengurangi RO sesudah PP2 hingga sebelum 20.00 H-1, Max tetap berlaku. MO3 insidental. Sisa BD prorata ke toko pemesan. SO Confirmed wajib dipenuhi penuh kecuali keadaan luar biasa. Pertahankan penerbitan DO Customer dan DO Toko setelah Final Packing dan perakitan Paket bila diperlukan. Usulan DO native saat Confirm dibatalkan. Cetakan persiapan dari SO bersifat opsional bila diperlukan. Source 6af5067 hanya untuk BD Excel dan integrasi PP1. Uji lokal lulus, belum terpasang di DEV. Lihat §10 checkpoint aktif untuk installer, bukti dan batas QA. Tahap Closing baru, MO1 dini, late SO dan MO3 masih desain. Akses per akun tetap HOLD.
 
 **Baseline implementasi sebelum desain BD — pertahankan untuk siklus lama.**
 - PP1 = original RO/RO Paket + eligible confirmed SO early, PP2 = cumulative confirmed SO counted once, creates incremental MO2 only for SO need (not merely RO shortage). Planning order PP1 then PP2; actual MO1/MO2 can run in parallel after SO Closing + PP2 final and each material ready. No WO required for current design; no premature production, no duplicate MO.
@@ -148,7 +148,7 @@ Owner confirmed a neutralized clone `uat-02` of DEV `erp-yussyakmal-mrp-test-RO_
 | Final UAT & Go Live | Departmental acceptance, data migration, cutover/rollback, roles and reconciliation, production rollout still not certified. Existing parallel operational test described by owner (limited real transactions daily following same chain) does not prove all latest DEV changes on UAT. No fixed Go Live date. |
 Owner sets subsequent priorities. Do not interpret backlog as permission to implement all at once.
 
-## 9. Repository addon inventory (22 manifest directories on main)
+## 9. Repository addon inventory (23 manifest directories on main)
 A source folder is not proof of installed version or QA in a particular DB.
 | Addon | Function / evidence |
 |---|---|
@@ -159,6 +159,7 @@ A source folder is not proof of installed version or QA in a particular DB.
 | ya_multi_uom_receiving | Physical receipt conversion; test PASS |
 | ya_purchase_reports | Purchase/receipt/bill reports; test PASS |
 | ya_scrap_multi | Multi-SKU native scrap; original MRP test PASS, RO_SO scope to verify |
+| ya_kitchen_buffer | BD Excel, Confirm dan integrasi PP1, 19.0.1.0.0 source ready. DEV dan GUI pending. |
 | ya_production_planning | Planning import/publish/capacity; built/tested |
 | ya_store_ro | RO store/core consolidation; Fase1 owner PASS |
 | ya_package_store_ro | RO Paket/source expansion; built, package QA outstanding |
