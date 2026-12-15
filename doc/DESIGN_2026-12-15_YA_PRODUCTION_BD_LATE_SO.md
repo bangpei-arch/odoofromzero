@@ -155,3 +155,7 @@ Perbaikan terbatas pada script/qa_bd_pp1_dev_ya.py. Persiapan data sementara tet
 - BD_PP1_DEV_ROLLBACK_PASS — setelah rollback, dokumen BD dan Planning sementara tidak ditemukan. Tidak ada penerbitan MO atau transfer.
 
 Menutup kendala §10.1. Jangan ulang installer atau QA tersebut. Berikutnya verifikasi GUI DEV pada Planning Published dengan slot uji terbuka. Periksa template, SKU dan Qty bulat, Confirm BD serta kolom BD Diminta, BD Masuk MO1, MO1 dan Sisa di Review PP1. Tidak perlu Closing atau Produksi OK 1 untuk review. Confirm GUI tersimpan sehingga gunakan siklus uji khusus. Penanda backend belum membuktikan tampilan browser, transaksi campuran SO/RO/BD di DEV, atau penerbitan MO aktual.
+
+### 10.3. DEV — GUI BD diterima owner, uji RO Toko berlanjut
+
+15 Desember 2026 WIB. Owner menyatakan BD sudah lolos dan sedang mencoba RO Toko. Pertahankan fungsi BD yang diterima. Pesan validasi format Planning muncul saat file RO dimasukkan ke import Planning. Gunakan RO Toko → Upload RO Baru. Hasil Confirm RO dan angka gabungan RO dengan BD di Review PP1 untuk siklus ini belum dilaporkan. Tidak perlu mengulang BD, melakukan Closing atau menerbitkan MO untuk memeriksa review.
