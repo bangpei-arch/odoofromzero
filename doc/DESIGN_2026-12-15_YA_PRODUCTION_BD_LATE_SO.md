@@ -181,3 +181,9 @@ Uji rumus menggunakan input contoh §10.4. Verifikasi browser masih terbuka. Mua
 Owner menunjukkan Quotation Draft ASN 2026-Dec-25 S1, SKU 10040 dengan Qty 50, berbeda dari contoh Qty 1 di §10.5. Max dan produksi 250 pcs, SO Confirmed 20, RO biasa 45, RO Paket 0. BD masuk MO1 tetap 100, surplus resep 85 → 35, total cadangan 185 → 135. Tersedia SO 230 → 180 termasuk 45 jatah RO. Status Tanpa tambah produksi sesuai. Ini proyeksi sebelum PP1, belum ada bukti Confirm SO atau perubahan stok.
 
 Bila perlu menguji batas BD dengan data yang sama, ganti Qty Draft menjadi 100 tanpa Confirm. Harapan surplus resep 0, BD masuk MO1 85, proyeksi RO tetap 45, sisa SO 130. Tidak perlu mengulang instalasi atau kasus Qty 50.
+
+### 10.7. DEV — GUI Quotation Qty 100 sesuai, penyerapan BD PASS
+
+Owner menunjukkan Qty Draft 100 pcs untuk SKU 10040 pada skenario §10.6. SO Confirmed tetap 20. Produksi 250 → 250, RO Paket 0, jatah RO Toko 45 → 45, surplus resep 85 → 0, BD masuk MO1 100 → 85, total cadangan 185 → 85. Sisa SO 130 terdiri dari cadangan 85 dan jatah RO Toko 45. Status Tanpa tambah produksi sesuai. Hanya proyeksi Draft sebelum PP1, tidak membuktikan Confirm atau mutasi stok. Jangan mengulang kedua kasus.
+
+Batas berikutnya bila data tetap sama — Qty Draft 200 menghabiskan cadangan 185 lalu mengurangi jatah RO sebesar 15 menjadi 30. Permintaan asli RO tetap 45. Belum diuji di GUI.
