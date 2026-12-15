@@ -169,3 +169,9 @@ Koreksi hanya pada sales_capacity_display.py. Proyeksi sebelum PP1 menggunakan b
 Uji lokal fungsi tampilan dengan data pengganti ORM, aturan aktual dan MarkupSafe pada main dan salinan DEV berhasil. Harapan untuk contoh jika BoM 250 dan data tetap sama adalah BD 100 → 100, surplus resep 85 → 84, cadangan 185 → 184, Tersedia SO 230 dan Sisa SO Setelah 229. Uji pembeda Max 500, resep 250, BD 185 dengan SO dan RO yang sama menghasilkan produksi 250 → 500. Uji juga BD terpotong, baris campuran, slot tutup, melebihi Max, sesudah PP1 dan hasil identik tanpa BD. Uji shell syntax dan penerapan patch pada salinan sumber DEV lulus. Belum diuji di Odoo langsung.
 
 Jalankan script/update_bd_sales_display_dev_ya.sh --apply hanya di odoo19c. Salinan sumber otomatis dan restart odoo19, tanpa upgrade modul. Setelah DEV_BD_SALES_DISPLAY_UPDATED, muat ulang quotation Draft, periksa rincian tanpa melakukan Confirm untuk tes ini. Tidak perlu mengulang BD atau RO.
+
+### 10.5. DEV 1ec5028 — pembaruan Sales berhasil, GUI Quotation pending
+
+Feri menjalankan script/update_bd_sales_display_dev_ya.sh --apply di odoo19c. Empat bagian patch berhasil dengan offset satu baris. Hash hasil cocok, DEV_BD_SALES_RULES_PASS dan DEV_BD_SALES_DISPLAY_UPDATED dilaporkan. Service odoo19 aktif setelah restart. Salinan sumber /home/feri/backup-bd-sales-display.oEne4766.
+
+Uji rumus menggunakan input contoh §10.4. Verifikasi browser masih terbuka. Muat ulang Quotation Draft yang sama, ASN 2026-Dec-25 S1, SKU 10040 Qty 1. Bila input tetap, periksa BD masuk MO1 100 → 100, surplus resep 85 → 84, total cadangan 185 → 184 dan kapasitas SO 230 → 229. Tidak perlu Confirm, mengulang BD/RO atau memasang ulang patch.
