@@ -6,7 +6,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL, float_compare
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
 from odoo.addons.ya_sale_production_capacity.models.final_packing_proposal_rules import source_digest
-from odoo.addons.ya_sale_production_capacity.models.pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from .integrated_ro_source import read_integrated_rows
 
 _TOKEN = object()
@@ -128,7 +128,7 @@ class StoreReceiptDifference(models.TransientModel):
 
     @api.model
     def _check_report_access(self):
-        if (self.env.cr.dbname != DB or not self.env.user.has_group("stock.group_stock_user")
+        if (not design_b_enabled(self.env) or not self.env.user.has_group("stock.group_stock_user")
                 or not any(self.env.user.has_group(g) for g in _GROUPS)):
             raise AccessError(_("Akses Reporting YA memerlukan role yang berwenang dan Inventory User."))
 

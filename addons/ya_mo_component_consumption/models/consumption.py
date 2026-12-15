@@ -7,7 +7,7 @@ also protects existing reservations at the exact kitchen source.
 from collections import defaultdict
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-from odoo.addons.ya_sale_production_capacity.models.pp1_native_sources import DB
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from odoo.addons.ya_sale_production_capacity.models.mo_scrap_guard import design_b_batch
 
 BASIS = [('plan', 'Qty Rencana MO'), ('actual', 'Qty Aktual Produksi')]
@@ -39,7 +39,7 @@ class ComponentMove(models.Model):
         for vals in vals_list:
             for key in ('ya_consumption_basis', 'ya_consumption_plan_qty', 'ya_consumption_plan_uom_id'):
                 vals.pop(key, None)
-            if self.env.cr.dbname != DB or not vals.get('raw_material_production_id') or not vals.get('bom_line_id'):
+            if not design_b_enabled(self.env) or not vals.get('raw_material_production_id') or not vals.get('bom_line_id'):
                 continue
             line = self.env['mrp.bom.line'].browse(vals['bom_line_id'])
             vals.update(ya_consumption_basis=line.ya_consumption_basis,
@@ -48,7 +48,7 @@ class ComponentMove(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        if (self.env.cr.dbname == DB and
+        if (design_b_enabled(self.env) and
                 {'ya_consumption_basis', 'ya_consumption_plan_qty', 'ya_consumption_plan_uom_id'}.intersection(vals)
                 and self.env.context.get('_ya_basis_snapshot_token') is not _SNAPSHOT_TOKEN):
             raise UserError(_('Dasar konsumsi MO adalah snapshot, bukan input operator.'))
@@ -102,7 +102,7 @@ class ManufacturingConsumption(models.Model):
 
     def _ya_mixed_consumption_active(self):
         self.ensure_one()
-        if self.env.cr.dbname != DB or not any(m.ya_consumption_basis == 'plan' for m in self.move_raw_ids):
+        if not design_b_enabled(self.env) or not any(m.ya_consumption_basis == 'plan' for m in self.move_raw_ids):
             return False
         # Onchange pseudo-records need the persisted MO identity for MO2 links.
         native = self._origin if self._origin else self
@@ -113,7 +113,7 @@ class ManufacturingConsumption(models.Model):
         Private method; no UI/RPC action and no automatic historical adoption.
         """
         self.ensure_one()
-        if (self.env.cr.dbname != DB or not self.env.user.has_group('mrp.group_mrp_manager')
+        if (not design_b_enabled(self.env) or not self.env.user.has_group('mrp.group_mrp_manager')
                 or self.state not in ('confirmed', 'progress', 'to_close')
                 or not design_b_batch(self, self.product_id) or self.qty_produced
                 or self.move_raw_ids.filtered(lambda m: m.state in ('done', 'cancel') or not m.bom_line_id

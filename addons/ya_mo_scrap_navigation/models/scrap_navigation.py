@@ -1,7 +1,8 @@
 """Navigation only: native MO Scrap action and existing posting guards remain authoritative."""
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, UserError
-from odoo.addons.ya_sale_production_capacity.models.pp1_native_sources import DB, PP1SourceError
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from odoo.addons.ya_sale_production_capacity.models.pp1_native_sources import PP1SourceError
 from odoo.addons.ya_sale_production_capacity.models.mo_scrap_guard import design_b_batch
 from odoo.addons.ya_sale_production_capacity.models.mo_scrap_native_source import read_mo_scrap_proof
 from odoo.addons.ya_sale_production_capacity.models.mo_scrap_reconciliation_rules import ScrapReconciliationError
@@ -25,7 +26,7 @@ class ManufacturingScrapNavigation(models.Model):
 
     @api.model
     def _ya_scrap_nav_allowed(self):
-        return (self.env.cr.dbname == DB
+        return (design_b_enabled(self.env)
                 and self.env.user.has_group('mrp.group_mrp_user')
                 and self.env.user.has_group('stock.group_stock_user'))
 
