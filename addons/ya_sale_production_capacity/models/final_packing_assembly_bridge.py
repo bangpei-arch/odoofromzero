@@ -6,7 +6,8 @@ button, no permanent release before final allocation approval is persisted.
 """
 from collections import defaultdict
 from odoo import fields
-from .pp1_native_sources import DB, require
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import require
 from .final_packing_demand import read_final_packing_demand
 from .final_packing_proposal_rules import validate_proposal
 from odoo.addons.ya_package_store_ro.models.package_finish_rules import group_package_finish_demands
@@ -15,7 +16,7 @@ from odoo.addons.ya_package_store_ro.models.package_finish_rules import group_pa
 def _qa_create_native_paket_assembly(batch, proposal):
     batch.ensure_one()
     env=batch.env
-    require(env.cr.dbname==DB and env.user.has_group("ya_store_ro.group_ya_packing_admin"),
+    require(design_b_enabled(env) and env.user.has_group("ya_store_ro.group_ya_packing_admin"),
             "Clone Packing Admin required")
     with env.cr.savepoint():
         # Re-read and revalidate under the existing slot lock.

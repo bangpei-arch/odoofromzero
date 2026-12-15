@@ -9,7 +9,8 @@ import json
 
 from odoo import fields
 from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB, PP1SourceError, read_pp1_sources
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import PP1SourceError, read_pp1_sources
 
 ROW_KEYS = {
     "ordinary_ro_rows": ("ro_id", "line_id", "product_id"),
@@ -28,7 +29,7 @@ def source_digest(facts):
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 def read_locked_review(env, delivery_date, slot, company):
-    if env.cr.dbname != DB:
+    if not design_b_enabled(env):
         raise PP1SourceError("Wrong database")
     date = fields.Date.to_date(delivery_date)
     if not date or slot not in ("S1", "S2", "S3"):

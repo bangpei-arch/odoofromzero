@@ -3,7 +3,8 @@
 Not registered or called by the production runtime yet. This is a source
 gate for subsequent atomic FG integration, not permission to post scrap.
 """
-from .pp1_native_sources import DB, require, PP1SourceError
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import require, PP1SourceError
 from .mo_scrap_reconciliation_rules import (
     ScrapReconciliationError, reconcile_mo, reconcile_kitchen_sku,
 )
@@ -18,7 +19,7 @@ def read_mo_scrap_proof(mo, frozen_plan, handoff=None, pending_scrap_id=None):
     Non-FG scraps are never used to reduce finished output.
     """
     mo.ensure_one()
-    require(mo.env.cr.dbname==DB,"Wrong database")
+    require(design_b_enabled(mo.env),"Wrong database")
     mo=mo.sudo()
     prod=mo.product_id
     wh=mo.picking_type_id.warehouse_id
@@ -103,7 +104,7 @@ def read_mo_scrap_proof(mo, frozen_plan, handoff=None, pending_scrap_id=None):
 
 def read_kitchen_scrap_entitlement(mo_rows, env):
     """Aggregate same SKU across waves, then compare against exact free stock."""
-    require(env.cr.dbname==DB,"Wrong database")
+    require(design_b_enabled(env),"Wrong database")
     require(bool(mo_rows),"No native MO proof")
     first=mo_rows[0]
     key=(first["company_id"],first["kitchen_id"],first["product_id"])

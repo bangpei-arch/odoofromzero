@@ -7,7 +7,8 @@ No claim of complete package availability or recipient allocation.
 from collections import defaultdict
 
 from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
-from .pp1_native_sources import DB, require, whole
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import require, whole
 from .mo_scrap_native_source import read_mo_scrap_proof
 
 
@@ -69,7 +70,7 @@ def read_fg_picking_receipt(picking,wh,dest,company):
 def read_final_packing_kitchen_supply(batch):
     batch.ensure_one()
     env = batch.env
-    require(env.cr.dbname == DB, "Wrong database")
+    require(design_b_enabled(env), "Wrong database")
     require(env.user.has_group("ya_store_ro.group_ya_packing_admin"),
             "Packing Admin required")
     lock_ro_slot(env.cr,batch.delivery_date,batch.slot)

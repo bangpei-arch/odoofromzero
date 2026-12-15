@@ -127,3 +127,9 @@ Feri installed and enabled `odoo-uat02.service` on `erp-19632` using the staged 
 ## Internet HTTP access confirmed — Design B patch still pending
 
 Owner chose direct network binding for UAT on port 8079 and confirmed browser access. HTTPS and reverse proxy setup are deferred by owner. The P1/P2 menu still displays the original `Hanya Packing Admin di clone RO_SO.` string. The replacement source does not contain that message. No successful `UAT02_DESIGN_B_DATABASE_SETTING_ENABLED` marker has been received. Apply the latest installer on the active dedicated UAT-02 service and verify the queue on port 8079.
+
+## 2026-Dec-15 WIB — Design B import dependency corrected after rollback
+
+Feri reported that the first configuration-based apply reached source patch and setting insert, but the updated registry returned HTTP 500 while importing `mo2_finished_goods_wave.py` at its import of `mo_scrap_native_source.py`. The installer restored the staged source and removed the inserted feature setting. Feri verified post-rollback HTTP 200.
+
+Source inspection traced the failure to six indirectly loaded Design B helpers still importing the removed `DB` selector. Their checks now use the same database-local `design_b_enabled` function as callers. The revised installer packages 38 Python files, validates the two known starting baselines, and tests registry loading from a temporary copy of the candidate addons without restarting the dedicated service or changing the Design B setting. If that preflight succeeds it applies the candidate and reports the actual HTTP status after restart. Local patch replay of both baselines and Python/Bash syntax passed. Live registry preflight and the Packing Admin menu are pending.

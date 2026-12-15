@@ -9,13 +9,14 @@ required before exposing any operational entry point.
 from collections import defaultdict
 from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
 from odoo.addons.ya_store_ro.models.date_labels import format_ymondd
-from .pp1_native_sources import DB, require
+from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
+from .pp1_native_sources import require
 
 
 def _qa_generate_native_deliveries(batch,demand,validated):
     batch.ensure_one()
     env=batch.env
-    require(env.cr.dbname==DB and env.user.has_group("ya_store_ro.group_ya_packing_admin"),
+    require(design_b_enabled(env) and env.user.has_group("ya_store_ro.group_ya_packing_admin"),
             "Clone Packing Admin required")
     with env.cr.savepoint():
         lock_ro_slot(env.cr,batch.delivery_date,batch.slot)
