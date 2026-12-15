@@ -123,3 +123,7 @@ Local checks applied both installer patches to their staged baselines and verifi
 The initial Design B apply exited at its service guard. Feri confirmed that `odoo.service` was active and `odoo-uat02.service` had not yet been installed. The apply did not reach any source or database mutation.
 
 Feri installed and enabled `odoo-uat02.service` on `erp-19632` using the staged runtime and exact UAT database filter. Terminal evidence shows both services active and `UAT02_WEB_HTTP=200` at the dedicated 127.0.0.1:8079 login after startup retries. This is local service evidence. The per-database Design B patch has not yet been applied and public routing has not been verified. Next run the latest dedicated installer and verify the P1/P2 queue as Packing Admin.
+
+## Internet HTTP access confirmed — Design B patch still pending
+
+Owner chose direct network binding for UAT on port 8079 and confirmed browser access. HTTPS and reverse proxy setup are deferred by owner. The P1/P2 menu still displays the original `Hanya Packing Admin di clone RO_SO.` string. The replacement source does not contain that message. No successful `UAT02_DESIGN_B_DATABASE_SETTING_ENABLED` marker has been received. Apply the latest installer on the active dedicated UAT-02 service and verify the queue on port 8079.
