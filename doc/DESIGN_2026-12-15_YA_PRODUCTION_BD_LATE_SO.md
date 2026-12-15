@@ -22,7 +22,7 @@ H adalah tanggal kirim. Setiap perhitungan mengikuti perusahaan, tanggal kirim, 
 | Sesudah PP2 hingga sebelum 20.00 H-1 | Late SO tetap dilayani per SKU. Kasus ini jarang. | Gunakan cadangan, pertimbangkan MO3 atau kurangi bagian RO. Tidak perlu mengulang PP1/PP2 seluruh produk. |
 | Mulai 20.00 H-1 | Tutup penerimaan SO reguler dan keputusan tambahan produksi baru. | MO yang sudah terbit dapat diselesaikan. Pesanan khusus dilayani terpisah melalui proses standar Odoo jika diputuskan, tanpa membuka kembali YA. |
 | H sekitar 02.00–04.00 | Setelah seluruh MO terkait Done, pindahkan hasil bersih ke PCK. | Periksa stok dan reservasi. Sisa BD ikut dipindahkan. |
-| Sebelum kirim | Post Produksi, Auto Allocation, Review, Release Final, rakit Paket bila perlu. | Gunakan DO Customer yang sudah ada, buat DO Toko berdasarkan alokasi akhir. |
+| Sebelum kirim | Post Produksi, Auto Allocation, Review, Release Final, rakit Paket bila perlu. | Terbitkan DO Customer dan DO Toko melalui Buat / Buka DO Pelanggan dan Toko. |
 | Pengiriman | PCK ke customer atau PCK ke Transit kemudian receipt toko. | Pertahankan pengiriman SO penuh, Qty aktual kirim dan terima, pelacakan selisih dan pencegahan validasi ganda. |
 
 Pukul 08.00 PP1 adalah acuan kerja dengan pilihan manual oleh owner. H-1 pukul 19.00 adalah batas kerja PP2, bukan persetujuan untuk menerbitkan MO otomatis. Waktu transfer dini hari mengikuti contoh S1. Jam kirim S1 05.00, S2 09.00 dan S3 11.00 tidak diubah oleh dokumen ini.
@@ -55,14 +55,18 @@ Contoh MO1 1.000, SO 400, RO 500 dan BD 100. SO tambahan 120 menyisakan kekurang
 
 1. Simpan keputusan bersama SO yang berhasil dikonfirmasi. SO tambahan 120 pada contoh di atas dapat menghasilkan komitmen satu resep. Sales berikutnya harus melihat sisa 230 sebelum MO2 diterbitkan.
 2. Gunakan satu representasi untuk setiap sumber. Ketika komitmen menjadi MO, ganti proyeksi dengan MO yang tertaut. Setelah Done, gantikan rencana dengan hasil aktual bersih. Jangan menambahkan stok fisik yang sama ke hasil MO, BD dan surplus. Scrap yang sudah tercermin di saldo tidak dipotong lagi.
-3. Hitung kebutuhan SO kumulatif sekali tanpa mengurangi kapasitas atau stok dua kali karena DO awal. Pisahkan reservasi pihak lain, slot lain, dan stok dapur yang memang belum terikat. Kunci dan validasi kembali saat Confirm agar dua Sales tidak mengambil sisa yang sama.
+3. Hitung kebutuhan SO kumulatif sekali tanpa mengurangi kapasitas atau stok dua kali. Pisahkan reservasi pihak lain, slot lain, dan stok dapur yang memang belum terikat. Kunci dan validasi kembali saat Confirm agar dua Sales tidak mengambil sisa yang sama.
 4. Pisahkan dua angka. Sisa kapasitas produksi = Max dikurangi MO terbit dan komitmen tambahan yang belum menjadi MO. Sisa batas SO = Max dikurangi SO kumulatif. Sisa kapasitas produksi nol masih memungkinkan SO dari porsi RO yang dapat dialihkan.
 5. Rekam perubahan proyeksi RO tanpa menulis ulang permintaan asli. Bila hasil kurang atau Scrap membuat komitmen SO tidak bisa dipenuhi, tampilkan kekurangan untuk ditangani. Jangan memalsukan ketersediaan.
 6. Simpan PP1 dan PP2 sebagai riwayat tetap. Final Packing memakai seluruh SO sah sampai penutupan akhir, termasuk late SO, tanpa mengubah snapshot PP2.
 
 ## 5. DO Customer, DO Toko dan pesanan khusus
 
-Pada Confirm SO YA yang berhasil, bentuk satu DO Customer tertaut ke SO dari PCK untuk alamat dan jadwal yang benar. DO dapat dicetak sebelum stok siap. Cetak tidak melakukan mutasi. Final Packing harus mengenali DO tersebut, memeriksa kesesuaian baris dan menggunakannya kembali. Lindungi validasi sebelum barang siap, alokasi final sah dan perakitan Paket selesai. Jangan mereservasi stok milik siklus lain. Waktu cetak DO perlu mendukung pekerjaan Sales saat mencetak invoice. Tidak ada perubahan kebijakan posting invoice atau piutang di sini.
+**Keputusan owner 15 Desember 2026, menggantikan usulan DO awal.** Confirm SO YA mengikat kapasitas dan komitmen pemenuhan penuh sejak pesanan dikonfirmasi. Pertahankan alur yang ada tanpa membuat DO native atau reservasi stok pengiriman saat Confirm. Jika keadaan luar biasa menghalangi pemenuhan, tangani sebagai pengecualian. Jangan otomatis mengurangi Qty SO atau mengizinkan pengiriman parsial.
+
+Setelah Release Final dan MO Paket yang diperlukan Done, gunakan Buat / Buka DO Pelanggan dan Toko untuk menerbitkan DO Customer sesuai SO dan DO Toko sesuai alokasi. Simpan Review saja belum menerbitkan DO. Membuka ulang tidak boleh membuat dokumen ganda. Validasi pengiriman customer tetap memerlukan Qty penuh dan barang siap di PCK.
+
+Bila Sales memerlukan cetakan lebih awal, gunakan rancangan laporan persiapan pengiriman dari SO Confirmed dengan referensi nomor SO. Cetakan ini opsional, tidak memindahkan stok dan tidak menjadi bukti pengiriman. Belum ada implementasi laporan baru atau perubahan kebijakan invoice dan piutang.
 
 DO Toko tetap terbit sesudah alokasi final. Simpan RO asli, alokasi, pengiriman dan penerimaan aktual. Terapkan prorata ke toko pemesan untuk surplus maupun kekurangan termasuk setelah late SO. Jika suatu SKU tersisa tanpa toko pemesan, jangan membagi ke toko lain secara otomatis.
 
@@ -83,7 +87,7 @@ Contoh Sosis Lampung, ASN, kirim 18 Desember 2026 S1. Max 1.500 pcs, resep 250, 
 | 16.00, usulan tambah 700 ditolak karena 1.540 melampaui Max | 840 | 1.500 | 60 | 0 |
 | 20.00, tutup reguler | 840 | 1.500 | 60 | 0 |
 
-Hasil MO1/MO2/MO3 masing-masing 1.010, 250, 250. Scrap 5, 3, 2. Hasil bersih 1.500 = SO 840 + konsumsi Paket 100 + RO reguler 560. Prorata akhir 280, 168, 112. Jika Kedaton terima 278, total terima reguler 558 dan 2 tersisa di Transit. Tujuh DO Customer yang terbentuk sejak Confirm dipakai kembali.
+Hasil MO1/MO2/MO3 masing-masing 1.010, 250, 250. Scrap 5, 3, 2. Hasil bersih 1.500 = SO 840 + konsumsi Paket 100 + RO reguler 560. Prorata akhir 280, 168, 112. Jika Kedaton terima 278, total terima reguler 558 dan 2 tersisa di Transit. Tujuh SO Confirmed menghasilkan tujuh DO Customer setelah Final Packing, termasuk pesanan yang masuk setelah PP2.
 
 **Cabang alternatif terpisah pada 19.00.** Dari SO 840, cadangan 60 dan ruang produksi nol, terima late SO 200. SO menjadi 1.040, RO Paket tetap 100 dan RO reguler menjadi 360. RO asli 500 tetap tersimpan. Tidak ada MO baru. Total 1.500. Uji ulang transaksi sama tepat 20.00 harus ditolak di YA.
 
@@ -100,7 +104,7 @@ Tinjauan statis terarah pada kode main, bukan bukti eksekusi. Nama file tanpa pa
 | PP2 dan produksi tambahan | pp2_release_core.py masih menghitung tambahan khusus kekurangan SO. Gunakan keputusan sebelum Confirm, lindungi dari duplikasi dan jangan mengganti snapshot historis. mo2_release.py, mo_production_navigation.py dan tampilan tahap perlu mengenali late SO serta MO3. |
 | ya_material_requirement | Pertahankan Full/Shortage, transfer antar dapur, keputusan nol dan proteksi penerbitan. mr_stage_policy.py dan mr_stage_register.py hanya mengenali MR1/MR2. mo2_material_wave.py terikat ke baris MO2. Gunakan kembali mekanisme material untuk MO3 yang benar-benar ada. |
 | ya_finished_packing_transfer | finished_packing_integration.py dan tampilan FG menghimpun MO1/MO2. Sertakan semua MO terkait, cegah handoff selama keputusan tambahan belum selesai. Periksa hasil dan stok native tanpa menggandakan transfer. |
-| DO awal dan Post Produksi | sale_order.py dan capacity_booking.py mencegah picking saat Confirm. final_packing_demand.py memeriksa kesamaan ledger PP2 dan menolak picking yang sudah ada. final_packing_delivery_bridge.py juga menolak DO lama. Sesuaikan bersama final_packing_distribution.py dan delivery_navigation.py agar DO awal terlihat, dapat dicetak dan digunakan ulang. Periksa dampak reservasi DO awal pada stok bebas, Scrap, Paket dan pengiriman. |
+| SO dan Post Produksi | Pertahankan pengaman tanpa picking pada Confirm di sale_order.py dan capacity_booking.py serta pencegahan DO ganda di final_packing_delivery_bridge.py. final_packing_demand.py memeriksa kesamaan ledger PP2. Sesuaikan pembacaan permintaan agar mencakup late SO sampai penutupan akhir tanpa mengubah riwayat PP2. Pertahankan penerbitan lewat final_packing_distribution.py dan navigasi DO yang ada. |
 | ya_packing_store_delivery | Pertahankan prorata, validasi, alasan Qty nol, penerimaan setelah dispatch, stok Transit dan riwayat selisih. Jangan membuat DO toko dari BD. |
 | ya_capacity_reporting | inventory_report.py dan production_report.py membatasi tahap ke dua pilihan. Perlu cakupan MR3 dan MO3. Pertahankan asal RO pada store_receipt_report.py, satuan, nol vs belum diketahui dan total tanpa duplikasi. Tidak menambah laporan baru pada tahap desain. |
 | ya_integer_quantity, WIP, Premix, purchasing dan accounting | Pertahankan kontrol kuantitas, siklus WIP/Premix, pembelian dan transaksi native. Tidak mengubah BoM, stok, akun atau konfigurasi. Uji bahwa pengaman untuk MO YA tidak menjangkau MO standar atau WIP. |
@@ -111,7 +115,7 @@ Tinjauan statis terarah pada kode main, bukan bukti eksekusi. Nama file tanpa pa
 2. Buat BD per dapur dan penggabungan PP1. Periksa upload ulang, koreksi sebelum closing, BD terpotong sebagian atau nol, serta skenario tanpa BD. Jaga dokumen yang sudah dikunci.
 3. Integrasikan closing, MO1 lebih awal, keputusan SO dan PP2. Uji hasil aktual lebih/kurang dan Scrap sebelum PP2. Tangani SO masuk di antara Closing dan Produksi OK. Uji PP2 tanpa MO2 dan PP2 dengan komitmen berulang.
 4. Tambahkan late SO, MO3 dan MR terkait, transfer, tampilan serta laporan. Uji pukul 19.59 dan 20.00 WIB, SKU tanpa MO3, selisih antar slot dan pengulangan klik. Jangan menjalankan cut-off hanya lewat cron karena layanan khusus UAT memakai cron 0 pada konfigurasi terakhir.
-5. Integrasikan DO awal dan Final Packing sebagai satu perubahan yang konsisten. Uji satu SO satu DO dari Confirm hingga Validate, termasuk Paket, tanpa reservasi ganda, pengiriman terlalu dini atau pengambilan stok siklus lain. Uji DO toko dan receipt hanya pada batas integrasi yang berubah.
+5. Uji batas integrasi yang berubah. Pastikan late SO dihitung sekali di Final Packing dan tidak memiliki DO sebelum penerbitan. Setelah Release Final dan perakitan Paket yang diperlukan, pastikan DO Customer sesuai seluruh SO, DO Toko mengikuti alokasi akhir dan membuka ulang tidak menduplikasi pengiriman. Pertahankan receipt toko.
 6. Aktifkan kelak hanya pada siklus baru yang disepakati. Siklus lama tetap memakai bukti dan aturan asal. Tidak ada migrasi ulang transaksi, instalasi atau penulisan UAT pada tahap ini.
 
 ## 9. Pertanyaan terbuka sebelum bagian terkait dibangun
