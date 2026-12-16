@@ -49,22 +49,38 @@ for day,slot in sorted(keys,reverse=True):
             print('CLOSED_WITH_DRAFT',day,slot,drafts.mapped('kitchen_code'))
 print('CLOSED_SLOTS_CHECKED',len(closed))
 if os.environ['YA_P1_PHASE']=='after':
-    from odoo.addons.ya_sale_production_capacity.models.planning_p1_guard import _check_slots
     assert closed, 'No closed slot for rollout test'
-    day,slot=closed[0]
-    values=dict(delivery_date=day,slot=slot)
-    wizard=W.new(values)
-    draft=P.new(dict(values,state='draft'))
-    for label,trigger in [('preview',wizard.action_validate_preview),('save',wizard.action_save_draft),
-                          ('publish',draft.action_publish),('write',lambda:draft.write({'state':'published'})),
-                          ('create',lambda:P.create(dict(values,kitchen_code='P1TEST')))]:
+
+    def expect_closed(label, day, slot, trigger):
         try:
             with env.cr.savepoint():
                 trigger()
                 raise AssertionError('Unexpected admission '+label)
         except UserError as exc:
-            assert 'P1 sudah ditutup' in str(exc),str(exc)
+            message=str(exc)
+            assert all(part in message for part in ('P1 sudah ditutup',day.strftime('%d/%m/%Y'),slot)), (label,message)
             print('BLOCKED',label,day,slot)
+
+    # Rollback clears the ORM cache, including values on unsaved NewId records.
+    # Construct a new record inside each savepoint, never reuse a bound method.
+    day,slot=closed[0]
+    values=dict(delivery_date=day,slot=slot)
+    def fresh(model, **extra):
+        rec=model.new(dict(values,**extra))
+        assert (rec.delivery_date,rec.slot)==(day,slot), 'Missing test schedule'
+        return rec
+
+    expect_closed('preview',day,slot,lambda:fresh(W).action_validate_preview())
+    expect_closed('save',day,slot,lambda:fresh(W,state='preview').action_save_draft())
+    expect_closed('publish',day,slot,lambda:fresh(P,state='draft').action_publish())
+    expect_closed('write',day,slot,lambda:fresh(P,state='draft').write({'state':'published'}))
+    expect_closed('create',day,slot,lambda:P.create(dict(values,kitchen_code='P1TEST')))
+
+    # Exercise real persisted drafts as well. Always roll back the attempted action.
+    for d,s in closed:
+        for pid in P.search([('delivery_date','=',d),('slot','=',s),('state','=','draft')]).ids:
+            expect_closed('saved_draft_'+str(pid),d,s,lambda pid=pid:P.browse(pid).action_publish())
+            assert P.browse(pid).state=='draft'
 env.cr.rollback()
 print('P1_REGISTRY_OK',os.environ['YA_P1_PHASE'])
 PY
