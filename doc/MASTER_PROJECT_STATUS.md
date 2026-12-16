@@ -1,6 +1,6 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 
-**17 Des 2026 WIB · branch UAT-03** — [Packing Surplus](CHECKPOINT_2026-12-17_UAT03_PACKING_SURPLUS.md) terpasang pada erp-19632 / uat-03-data dengan 157a0ba. Tiga service aktif. Preview tertahan pada saldo lintas jadwal #2361. Lanjut audit baca-saja tanpa instalasi ulang. Status historis main di bawah tetap dipertahankan.
+**17 Des 2026 WIB · branch UAT-03** — [Packing Surplus](CHECKPOINT_2026-12-17_UAT03_PACKING_SURPLUS.md) terpasang pada erp-19632 / uat-03-data dengan 157a0ba. Sinkronisasi 5b127ad PASS untuk 25 addon YA terhadap snapshot DEV dengan tujuh pengaman database UAT. Registry, simulasi P1 dan halaman login 8083 lulus. Publish melalui GUI belum diuji setelah sinkronisasi. Preview tertahan pada saldo lintas jadwal #2361. Lanjut audit baca-saja tanpa instalasi ulang. Status historis main di bawah tetap dipertahankan.
 
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
 Pembaruan: 2026-Dec-15 WIB. Scope: YA Bakery, Odoo 19 Community, repository yussyakmal-dotcom/odoofromzero, main.
