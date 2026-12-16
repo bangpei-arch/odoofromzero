@@ -49,11 +49,25 @@ for name in ['odoo','odoo-uat02','odoo-uat03']:
     if name!='odoo-uat03':
         require(all(os.path.realpath(x.strip())!=extra for x in paths.split(',')),name+' shares path')
         continue
-    require(a[0]=='/opt/odoo/venv/bin/python3' and os.path.isabs(a[1]) and a[1].endswith('/odoo-bin') and os.path.isfile(a[1]),'odoo-bin')
+    require(a[0]=='/opt/odoo/venv/bin/python3','unexpected Python')
+    cwd=pathlib.Path('/proc/'+pid+'/cwd').resolve(strict=True)
+    root=pathlib.Path('/opt/odoo/odoo').resolve(strict=True)
+    require(cwd==root,'unexpected UAT03 working directory')
+    rest=a[1:]
+    while rest and rest[0] in ('-B','-u','-s','-E','--'):
+        rest=rest[1:]
+    if rest[:2]==['-m','odoo']:
+        require((root/'odoo/__main__.py').is_file(),'missing odoo module')
+        entry='module'
+    else:
+        require(rest and pathlib.Path(rest[0]).name=='odoo-bin',
+                'expected odoo-bin or -m odoo; check service launcher')
+        entry=(cwd/rest[0]).resolve()
+        require(entry==root/'odoo-bin' and entry.is_file(),'unexpected odoo-bin path')
     require(opt('-d','--database')=='uat-03-data' and opt('--db-filter')=='^uat-03-data$','database')
     require(paths=='/opt/odoo/odoo/addons,'+extra,'addons')
     require(not any(x.startswith(('--db_host','--db_port','--db_user','--db-host','--db-port','--db-user')) for x in a),'DB override')
-    print(a[1])
+    print(entry)
 PY
 )
 echo "UAT03_BIN=$bin"
@@ -67,7 +81,7 @@ ready(){
 ready
 cd /opt/odoo/odoo
 src=$OLDPWD
-runtime=("$py" -B "$bin")
+if [[ $bin == module ]]; then runtime=("$py" -B -m odoo); else runtime=("$py" -B "$bin"); fi
 args=(-c /etc/odoo.conf -d "$db" '--db-filter=^uat-03-data$' "--addons-path=$paths" --no-http --max-cron-threads=0)
 uuid=$(sql "SELECT value FROM ir_config_parameter WHERE key='database.uuid'")
 [[ -n $uuid ]] || stop uuid
