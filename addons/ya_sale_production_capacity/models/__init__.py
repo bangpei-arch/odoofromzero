@@ -48,3 +48,5 @@ from . import finished_packing_display
 from . import delivery_navigation
 
 from . import mo_scrap_guard
+
+from . import planning_p1_guard
