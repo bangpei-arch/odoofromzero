@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Run from a trusted checkout or git archive. Only --apply stops UAT03.
+# Run from a trusted checkout or git archive. --apply-all stops all three services after live preflight.
 set -Eeuo pipefail
-[[ $EUID == 0 && $(hostname -s) == erp-19632 && $# == 1 && ( $1 == --check || $1 == --apply ) ]] || {
- echo 'STOP: root on erp-19632 only, --check or --apply'; exit 2; }
+[[ $EUID == 0 && $(hostname -s) == erp-19632 && $# == 1 && ( $1 == --check || $1 == --apply || $1 == --apply-all ) ]] || {
+ echo 'STOP: root on erp-19632 only, --check, --apply or --apply-all'; exit 2; }
 cd "$(dirname "$0")/.."
 umask 077
 exec 9>/run/lock/ya03-surplus.lock
@@ -35,6 +35,7 @@ def require(ok,msg):
 extra='/opt/ya03.d1Tauajf/extra-addons'
 for name in ['odoo','odoo-uat02','odoo-uat03']:
     pid=subprocess.check_output(['systemctl','show',name,'-p','MainPID','--value'],text=True).strip()
+    require(pid.isdigit() and int(pid)>0,name+" must be running for preflight")
     a=pathlib.Path('/proc/'+pid+'/cmdline').read_bytes().decode().rstrip(chr(0)).split(chr(0))
     def opt(*keys):
         val=None
@@ -102,7 +103,21 @@ probe(){
 }
 probe before
 echo UAT03_PACKING_SURPLUS_PREFLIGHT_OK
-[[ $1 == --apply ]] || exit 0
+[[ $1 != --check ]] || exit 0
+services=("$svc")
+if [[ $1 == --apply-all ]]; then services+=(odoo-uat02 odoo); fi
+restore_services(){
+ local unit failed=0
+ for unit in "${services[@]}"; do
+   systemctl start "$unit" || failed=1
+ done
+ sleep 4
+ for unit in "${services[@]}"; do
+   printf '%s ' "$unit"
+   systemctl is-active "$unit" || failed=1
+ done
+ return "$failed"
+}
 work=$(mktemp -d /root/ya03-surplus.XXXXXXXX)
 echo "BACKUP=$work"
 created=0
@@ -115,11 +130,12 @@ finish(){
    if [[ $status =~ ^(uninstalled)?$ ]]; then mv "$live" "$work/failed-addon"
    else echo "Check module state $status. Source retained. Do not reinstall."; fi
  fi
- systemctl start "$svc" || rc=1
+ restore_services || rc=1
  exit "$rc"
 }
 trap finish EXIT
-systemctl stop "$svc"
+echo "STOPPING ${services[*]}"
+systemctl stop "${services[@]}"
 idle(){
  [[ $(sql "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'") == 0 ]] || stop 'other connections to uat-03-data'
 }
@@ -128,6 +144,7 @@ ready
 runuser -u postgres -- pg_dump -Fc "$db" > "$work/before.dump"
 pg_restore -l "$work/before.dump" > "$work/contents"
 test -s "$work/contents"
+echo BACKUP_TOC_OK
 idle
 mkdir -m 0755 "$live"
 created=1
@@ -135,8 +152,6 @@ install -m 0644 "$src/addons/$mod/"{__init__.py,__manifest__.py,packing.py,rules
 runuser -u odoo -- "${runtime[@]}" "${args[@]}" -i "$mod" --stop-after-init
 [[ $(state) == installed ]] || stop 'install incomplete'
 probe after
-systemctl start "$svc"
-sleep 4
-systemctl is-active "$svc"
+restore_services
 trap - EXIT
 echo UAT03_PACKING_SURPLUS_INSTALLED
