@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+surplus_wiz,Surplus Packing,model_ya_packing_surplus,ya_store_ro.group_ya_packing_admin,1,1,1,1
+surplus_line,Surplus Packing lines,model_ya_packing_surplus_line,ya_store_ro.group_ya_packing_admin,1,1,1,1

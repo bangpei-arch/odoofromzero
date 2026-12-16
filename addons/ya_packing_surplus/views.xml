@@ -1,0 +1,61 @@
+<odoo>
+  <record id="allocation_surplus" model="ir.ui.view">
+    <field name="name">ya.packing.batch.surplus.queue</field>
+    <field name="model">ya.packing.batch</field>
+    <field name="inherit_id" ref="ya_production_menus.allocation_list"/>
+    <field name="arch" type="xml">
+      <field name="ya_allocation_status" position="after">
+        <field name="ya_sp_status" string="Sisa Packing" widget="badge"
+               groups="ya_store_ro.group_ya_packing_admin"
+               decoration-danger="ya_sp_status in ('review','open')"
+               decoration-warning="ya_sp_status == 'pending'" decoration-success="ya_sp_status == 'done'"/>
+      </field>
+      <xpath expr="//button[@name='action_ya_final_packing_review_history']" position="after">
+        <button name="action_sp_open" type="object" string="Distribusi Sisa Packing"
+                groups="ya_store_ro.group_ya_packing_admin" invisible="ya_sp_status not in ('open','review')"/>
+        <button name="action_sp_history" type="object" string="Transfer Sisa"
+                groups="ya_store_ro.group_ya_packing_admin" invisible="ya_allocation_status != 'done'"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="surplus_picking_form" model="ir.ui.view">
+    <field name="name">stock.picking.surplus.store</field>
+    <field name="model">stock.picking</field>
+    <field name="inherit_id" ref="stock.view_picking_form"/>
+    <field name="arch" type="xml">
+      <field name="origin" position="after">
+        <field name="ya_sp_store_id" string="Toko tujuan surplus" invisible="not ya_sp_store_id" options="{'no_open': True}"/>
+      </field>
+    </field>
+  </record>
+  <record id="surplus_form" model="ir.ui.view">
+    <field name="name">ya.packing.surplus.form</field>
+    <field name="model">ya.packing.surplus</field>
+    <field name="arch" type="xml">
+      <form string="Distribusi Sisa Packing">
+        <group>
+          <field name="batch_id" string="Jadwal" options="{'no_open': True}"/>
+          <field name="summary"/>
+          <field name="store_ids" widget="many2many_tags" domain="[('code','=like','T\\_%'),('company_id','=',current_company_id)]"
+                 options="{'no_create': True, 'no_open': True}"/>
+          <field name="current_company_id" invisible="1"/>
+        </group>
+        <div class="alert alert-info">Setelah mengubah toko, klik Hitung Ulang. Bagikan seluruh sisa per produk. Toko dengan qty nol tidak mendapat transfer.</div>
+        <button name="action_split" type="object" string="Hitung Ulang" confirm="Ganti koreksi manual dengan pembagian rata?"/>
+        <field name="line_ids" nolabel="1">
+          <list editable="bottom" create="false" delete="false" decoration-danger="amount &lt; 0">
+            <field name="product_id" string="Produk"/>
+            <field name="store_id" string="Toko"/>
+            <field name="amount" digits="[16,2]"/>
+            <field name="unit_id" string="Satuan"/>
+          </list>
+        </field>
+        <footer>
+          <button name="action_transfer" type="object" string="Buat Internal Transfer" class="btn-primary"
+                  confirm="Buat transfer dan reservasi semua sisa sesuai pembagian ini?"/>
+          <button special="cancel" string="Batal"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+</odoo>
