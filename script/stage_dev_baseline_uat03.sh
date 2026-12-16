@@ -4,7 +4,10 @@ set -euo pipefail
 umask 077
 [[ $(hostname -s) == odoo19c ]] || { echo "STOP: run on DEV odoo19c"; exit 2; }
 db=erp-yussyakmal-mrp-test-RO_SO
-[[ $# == 0 ]] || exit 2
+if [[ $# == 3 && $1 == --resume ]]; then
+    [[ $2 =~ ^/home/feri/uat03-addons\.[a-zA-Z0-9]{8}$ && $3 =~ ^/root/ya03-baseline-[a-z0-9_]{8}$ ]] || exit 2
+    cd "$2"
+elif [[ $# == 0 ]]; then
     out=$(mktemp -d "$HOME/uat03-addons.XXXXXXXX")
     echo "WORK=$out"
     sudo -v
@@ -75,6 +78,9 @@ PY
     cd "$out"
     sha256sum addons.tgz > SHA256SUMS
     echo "DEV_PACK_OK=$out"
+else
+    echo "Use no arguments or --resume DEV_PACK_DIR UAT_STAGE_DIR"; exit 2
+fi
 sha256sum -c SHA256SUMS
 receiver=$(cat <<'PY'
 import hashlib,json,os,re,socket,subprocess,sys,tarfile,tempfile
@@ -149,7 +155,9 @@ with tarfile.open(pkg,'r:gz') as tar:
             need(member.isfile(),key)
             raw=tar.extractfile(member).read()
             need(sha(raw)==digest,key)
-            if old in raw:
+            if old in raw and Path(rel).suffix.lower() in ('.md','.rst'):
+                print('DOC_REF_UNCHANGED',key)
+            elif old in raw:
                 need(key in guards and raw.count(old)==1 and any(q+old+q in raw for q in (b"'",b'"')),'review DEV reference '+key)
                 found.add(key)
                 raw=raw.replace(old,db.encode())
@@ -176,4 +184,8 @@ PY
 )
 hash=$(sha256sum addons.tgz | cut -d' ' -f1)
 payload=$(printf '%s' "$receiver" | base64 -w0)
-ssh -T -p 22 root@erp.yussyakmal.id "python3 -B -c \"import base64;exec(base64.b64decode('$payload'))\" '$hash'" < addons.tgz
+if [[ $# == 3 ]]; then
+    ssh -T -p 22 root@erp.yussyakmal.id "python3 -B -c \"import base64;exec(base64.b64decode('$payload'))\" '$hash' < '$3/addons.tgz'" </dev/null
+else
+    ssh -T -p 22 root@erp.yussyakmal.id "python3 -B -c \"import base64;exec(base64.b64decode('$payload'))\" '$hash'" < addons.tgz
+fi
