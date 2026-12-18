@@ -2,7 +2,7 @@
 
 **Tanggal:** 2026-Nov-25 (WIB)  
 **Project:** ODOO FROM ZERO / YA Bakery / Odoo 19 Community  
-**Repo:** [yussyakmal-dotcom/odoofromzero](https://github.com/yussyakmal-dotcom/odoofromzero) — branch `main`  
+**Repo:** [bangpei-arch/odoofromzero](https://github.com/bangpei-arch/odoofromzero) — branch `main`  
 **Satu-satunya DB Fase 2 untuk kerja selanjutnya:** `erp-yussyakmal-mrp-test-RO_SO`  
 **Status:** **FREEZE dokumentasi; perhitungan PURE PASS; dua audit data clone READ-ONLY PASS; integrasi native tiga tahap dan alokasi final SO belum UAT.**
 
