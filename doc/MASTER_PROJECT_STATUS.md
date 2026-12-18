@@ -24,6 +24,8 @@
 
 **Kandidat promosi staging SOURCE CHECK PASS (18 Des 2026 WIB)** — `script/promote_uat02_p1_bd_surplus.py` + baseline JSON mengunci 122 modul dan SHA source staging; canonical capacity .23.0 (guard parameter Design B) dan tiga addon baru BD/menu/surplus. Empat addon guard staging dipertahankan, Checklist/QR dan Loyalty/POS tidak diubah. P1 9, BD 1.488/XLSX, menus, Packing Surplus 16, P3 10, Customer Validate 8, script 5 tes PASS lokal. Upgrade membawa dependency P3/MO3; GUI/runtime staging dan QA P3 transaksi belum terbukti. [Checkpoint](CHECKPOINT_2026-12-18_STAGING_BASELINE.md). Belum deploy, belum commit/push kandidat. Tunggu persetujuan owner dan exact preflight staging.
 
+**Staging preflight PASS (18 Des 2026 WIB)** — Kandidat `f6ddc43` dipush dan `--check` read-only terhadap uat-02 PASS (`UAT02_STAGING_BASELINE_CHECK_PASS`). Belum deploy. [Checkpoint staging](CHECKPOINT_2026-12-18_STAGING_BASELINE.md).
+
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
 Pembaruan: 2026-Dec-18 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero. Status aktif pada branch `uat03/packing-surplus-e4bc84f`; ringkasan main 15 Desember dipertahankan sebagai baseline historis.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.
