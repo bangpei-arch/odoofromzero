@@ -1,0 +1,41 @@
+# Baseline staging uat-02 · 18 Desember 2026 WIB
+
+**AUDIT READ ONLY — PROMOSI BELUM DIOTORISASI.** Owner meminta perbandingan DEV uat-03-data dengan staging uat-02 setelah isolasi environment dan push a221c60/3257522. Kedua runtime terpisah pada erp-19632. Marker `BASELINE_COMPARE_READONLY_COMPLETE`. Tidak ada transaksi atau source server diubah.
+
+| Inventaris | DEV | Staging |
+|---|---:|---:|
+| Modul installed | 121 | 122 |
+| Addon YA | 25 | 21 |
+| Modul antre | 0 | 0 |
+
+Empat addon YA terpasang di DEV tetapi tidak di staging: ya_kitchen_buffer, ya_production_menus, ya_mo_checklist, ya_packing_surplus (semua 19.0.1.0.0). Dari 21 YA bersama, 16 source identik; 5 berbeda:
+
+| Addon | DEV vs staging | Temuan |
+|---|---|---|
+| ya_sale_production_capacity | 19.0.1.23.0 vs 19.0.1.22.7 | 51 file berbeda (47 modified, 4 tambahan: p3.py, p3_dev_gate.py, p3_rules.py, planning_p1_guard.py) |
+| ya_store_ro | sama 19.0.8.1.3 | 1 file packing_lock.py, guard dan fence database |
+| ya_capacity_reporting | sama 19.0.1.0.5 | 3 file guard report |
+| ya_mo_component_consumption | sama 19.0.1.0.0 | 1 file guard konsumsi |
+| ya_mo_scrap_navigation | sama 19.0.1.0.0 | 1 file guard navigasi |
+
+Total 57 file berbeda dalam 5 addon YA bersama (51+1+3+1+1). Empat addon baru di DEV terpisah dari lima addon yang berbeda.
+
+Staging memiliki lima addon native Loyalty/POS yang tidak terpasang di DEV: loyalty, pos_discount, pos_loyalty, pos_sale_loyalty, sale_loyalty. Pertahankan. 78 addon native/OCA bersama memiliki fingerprint berbeda pada path eksplisit; base berasal dari implicit core `odoo/addons/base` di kedua runtime dan belum dibandingkan checksum. Ini tidak membuktikan bug, bukan izin menimpa core staging. Native/OCA parity perlu audit terarah jika dependency terkait.
+
+Guard lintas DB merupakan blocker promosi copy langsung. DEV live membawa tujuh referensi `uat-03-data` di planning_revision.py, sale_order.py, capacity_reservation.py, pp1_native_sources.py, mo2_release.py, p3_dev_gate.py dan ya_store_ro/models/packing_lock.py. Staging memiliki `design_b_enabled(env)` berbasis parameter `ya.design_b.enabled`, fence tetap aktif; lima file di report/consumption/scrap navigation bergantung pada helper ini. Jangan mengganti dengan versi hard-coded DEV. Source GitHub branch aktif menggunakan pola parameter untuk baseline utama; p3_dev_gate.py adalah tambahan runtime khusus DEV. Perbandingan source kandidat dengan guard staging harus dilakukan sebelum upgrade.
+
+## Prioritas promosi berdasarkan bukti
+
+- Guard Publish P1: checksum/registry, 89 Draft jadwal tertutup ditolak dan GUI owner PASS. Siapkan kandidat terarah untuk staging dengan policy parameter existing, tambah import/guard yang kompatibel, uji registry/closed-slot dan open-slot control. Tidak perlu menunggu promosi semua P3 jika kompatibilitas terverifikasi.
+- Packing Surplus: 16 tes lokal, runtime/preview rollback tiga kasus dan owner GUI PASS. Memerlukan ya_production_menus dan ya_sale_production_capacity; ya_production_menus bergantung pada ya_capacity_reporting dan ya_kitchen_buffer; BD bergantung pada ya_sale_production_capacity. BD punya GUI/QA historis PASS pada DEV sebelumnya (6af5067, 43471f3, 1ec5028). Menu Alokasi Packing & Penerbitan DO telah dipakai owner untuk surplus. Kandidat paket staging harus mencakup dependency yang cocok, termasuk model/field P3/MO3 yang dibaca surplus, dan upgrade schema secara terarah setelah backup GUI dan otorisasi. P3/late SO/MR3/MO3 sendiri belum mendapat bukti transaksi/GUI end-to-end dalam checkpoint yang tersedia.
+- ya_mo_checklist: installed DEV, belum ada bukti penerimaan GUI spesifik dalam checkpoint yang tersedia. Jangan ikuti otomatis. ya_pod_qr ada di branch source tetapi tidak installed pada kedua database; jangan install otomatis.
+
+Belum ada script staging apply disiapkan atau dijalankan. Next: rekonsiliasi lima addon bersama, gunakan parameter Design B staging dan bandingkan 51 file kapasitas dengan exact source branch; susun kandidat dependency untuk promosi bertahap dan periksa QA yang belum ditutup. Owner menetapkan scope promosi. Jangan salin data testing, ulang instalasi DEV, atau mengubah production.
+
+## Kandidat staging dan script update lokal
+
+Owner menyetujui persiapan source P1 guard, Buffer Dapur, menu produksi dan Packing Surplus; deployment belum diizinkan. Kandidat source memakai branch `a221c60`: ketiga addon baru (`ya_kitchen_buffer`, `ya_production_menus`, `ya_packing_surplus`) identik byte-for-byte dengan runtime DEV. Pemeriksaan source 39 file berbeda capacity Git vs runtime DEV menemukan perbedaan guard khusus DB dan wording pesan, tanpa perubahan algoritma. Gunakan canonical `ya.design_b.enabled` untuk staging, bukan `p3_dev_gate.py`/DB hard-coded. Empat addon guard staging (ya_store_ro, ya_capacity_reporting, ya_mo_component_consumption, ya_mo_scrap_navigation) identik dengan canonical dan harus dipertahankan. P1 masuk dalam upgrade ya_sale_production_capacity 19.0.1.22.7 → 19.0.1.23.0; upgrade juga membawa model P3/MO3 yang dibutuhkan surplus/menu. Scope QA P3 transaksi end-to-end belum ditutup dan tidak boleh diklaim PASS menyeluruh. Checklist dan QR POD tidak ikut paket.
+
+`script/promote_uat02_p1_bd_surplus.py` disiapkan dengan exact baseline `script/uat02_staging_promotion_baseline.json` (122 installed, versi dan SHA256 file delapan addon terkait, tiga path baru absent). `--source-check` lokal, `--check` read-only di erp-19632, `--apply --backup-gui-confirmed` hanya setelah backup GUI ZIP staging dan persetujuan owner. Scope host erp-19632, service odoo-uat02, user/role odoo_staging, DB uat-02, config /etc/odoo-staging.conf, interpreter /opt/odoo-uat02/venv/bin/python3. Upgrade hanya capacity dan install tiga dependency baru, expected installed 125; lima native Loyalty/POS tetap. Tidak mengubah guard lain/DB lain. Backup source, stop staging saja, verify registry dan view serta mock clock P1 read-only, restart/login HTTP 200 dan periksa PID kedua service lain. Jika upgrade sudah dimulai lalu gagal, hentikan staging dan evaluasi database; jangan mengembalikan source otomatis yang mungkin tidak cocok schema. GUI ZIP dan backup source harus dipulihkan sebagai pasangan bila diperlukan. Tidak ada deployment/upgrade/restart oleh sesi persiapan lokal.
+
+Tes lokal: source-check PASS, 5 tes guard/plan/probe script PASS; P1 9 PASS, BD PP1 1.488 kombinasi dan XLSX PASS, menus/source dan queue domain PASS, Packing Surplus 16 PASS, P3 10 PASS, Customer Validate 8 PASS. Runtime preflight --check belum dilakukan dari artefak kandidat di server; belum ada bukti registry atau GUI staging untuk paket ini. Setelah owner menerima laporan, commit/push kandidat dan siapkan transfer repo/source, jalankan --check staging sebelum apply. Pastikan backup GUI staging terbaru dan persetujuan eksplisit sebelum update.
