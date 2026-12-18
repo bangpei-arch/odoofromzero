@@ -33,7 +33,7 @@
 
 ## 1. Selalu GitHub-first; jangan beri ZIP/copas manual
 
-1. Assistant **buat/update** `addons/<module>/...` dan `script/...py` langsung pada `yussyakmal-dotcom/odoofromzero` (Gunakan GitHub connector).
+1. Assistant **buat/update** `addons/<module>/...` dan `script/...py` langsung pada `bangpei-arch/odoofromzero` (Gunakan GitHub connector).
 2. Sertakan tautan repo, commit SHA, dan instruksi terminal yang bisa di-copy.
 3. Feri:
    ```bash
@@ -161,7 +161,7 @@ Jika upload memunculkan notifikasi `Created Draft` tetapi popup `Cannot read pro
 
 ## 7. Cara memulai sesi baru (prompt handover singkat)
 
-> Buka dan baca `doc/HANDOVER_ODOO_FROM_ZERO.md`, `doc/STATUS_PENGEMBANGAN_MRP.md`, dan **`doc/SKILL_ODOO19_ADDON_WORKFLOW.md`** di GitHub `yussyakmal-dotcom/odoofromzero` sebelum mengubah apa pun. Mulai dari checkpoint terakhir, jangan audit ulang BoM/Work Center. Gunakan GitHub-first, `git pull`, deploy custom-addons, `-i` pertama kali / `-u` upgrade, restart service dan cek status. DB hanya `erp-yussyakmal-mrp-test`; GUI backup sesuai pilihan user. Modul Planning sudah terinstal dan flow disetujui; kosmetik pending; pekerjaan berikutnya RO toko dari Published Planning.
+> Buka dan baca `doc/HANDOVER_ODOO_FROM_ZERO.md`, `doc/STATUS_PENGEMBANGAN_MRP.md`, dan **`doc/SKILL_ODOO19_ADDON_WORKFLOW.md`** di GitHub `bangpei-arch/odoofromzero` sebelum mengubah apa pun. Mulai dari checkpoint terakhir, jangan audit ulang BoM/Work Center. Gunakan GitHub-first, `git pull`, deploy custom-addons, `-i` pertama kali / `-u` upgrade, restart service dan cek status. DB hanya `erp-yussyakmal-mrp-test`; GUI backup sesuai pilihan user. Modul Planning sudah terinstal dan flow disetujui; kosmetik pending; pekerjaan berikutnya RO toko dari Published Planning.
 
 ## 8. Selalu perbarui dokumentasi setelah milestone
 
