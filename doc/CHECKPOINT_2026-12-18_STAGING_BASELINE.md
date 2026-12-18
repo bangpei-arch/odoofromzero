@@ -43,3 +43,15 @@ Tes lokal: source-check PASS, 5 tes guard/plan/probe script PASS; P1 9 PASS, BD 
 ## Preflight staging PASS
 
 Commit kandidat `f6ddc43` dipush ke branch aktif. Arsip commit yang sama dijalankan sementara di erp-19632 sebagai root dengan `--check`, direktori sementara dibersihkan. Marker `STAGING_PROMOTION_SOURCE_CHECK_PASS` dan `UAT02_STAGING_BASELINE_CHECK_PASS`; runtime, role, parameter Design B, 122 modul, fingerprint source dan login staging sesuai baseline. Percobaan pengiriman arsip pertama gagal karena stdin shell menimpa stream tar, tidak mencapai preflight; diulang berhasil. Belum apply/deploy atau uji runtime kandidat.
+
+## Promosi staging dan runtime check PASS
+
+Owner menyetujui backup database+filestore terbaru di server, promosi source terarah, dan uji staging; production dilarang disentuh. Script dengan backup tervalidasi dan checkpoint diperbarui pada commit `9609f2f`, dipush ke branch `uat03/packing-surplus-e4bc84f`. Pemeriksaan local source-check PASS; exact baseline read-only staging PASS sebelum apply.
+
+Pada 18 Des 2026 WIB, di `erp-19632`, script menghentikan hanya `odoo-uat02`, memastikan PID service nol dan tidak ada koneksi lain ke `uat-02`, lalu membuat:
+- `/root/uat02-stage-promotion-5tb6a3v3/uat-02.dump` — custom `pg_dump`, `pg_restore --list` menemukan SCHEMA dan TABLE DATA; SHA256 `06fb666aadcb01ac14c95ada3404a4a141c829b37b36e3394c445447b660df7e`.
+- `/root/uat02-stage-promotion-5tb6a3v3/uat-02-filestore.tar.gz` — arsip saat Odoo berhenti, `tar -tzf` lulus; SHA256 `f2080009f21229fd784bbe24ad43228d763db86371a5f94fe0db07ed14a36389`.
+
+Marker backup valid tercatat pada `BACKUP_VALIDATED.txt`. Hanya setelah pemeriksaan tersebut lulus, source empat addon terkait dipromosikan dan upgrade/install terbatas berjalan: `ya_sale_production_capacity` 19.0.1.22.7 → 19.0.1.23.0; install `ya_kitchen_buffer`, `ya_production_menus`, `ya_packing_surplus` 19.0.1.0.0. Marker `UAT02_STAGING_PROMOTION_REGISTRY_OK` dan `UAT02_STAGING_PROMOTION_APPLIED_LOGIN_OK`. Pemeriksaan akhir baca-saja: modul installed `125`, antre `0`; versi empat addon sesuai; ketiga service aktif; login form `uat-02` HTTP 200. Script memverifikasi PID DEV dan production tidak berubah. Disk tersisa sekitar 6.0 GB. Backup dan source rollback tersimpan berpasangan di direktori root tersebut; belum ada restore rehearsal.
+
+Log mencatat warning konfigurasi boolean lama, direktori logfile tidak tersedia, manifest tanpa author, peringatan constraint schema dan role alert pada view; upgrade dan semua pemeriksaan tetap berhasil. Belum ada penerimaan GUI owner setelah promosi dan belum ada uji transaksi P1/BD/Packing Surplus di staging. P3/MO3 end-to-end tetap belum teruji. Next: owner login GUI staging dan uji alur terarah tanpa mengubah transaksi produksi; kumpulkan bukti QA transaksi staging sesuai rencana. Production belum diubah.
