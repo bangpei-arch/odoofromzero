@@ -2,7 +2,8 @@
 """Guarded promotion from the reviewed DEV source to isolated staging only.
 
 --source-check is local and makes no external connection.
---check is read-only on erp-19632. --apply requires a verified GUI ZIP backup.
+--check is read-only on erp-19632. --apply creates and validates a quiescent
+server-side database and filestore backup before changing source or schema.
 A failed database upgrade is not reversible by restoring Python source alone.
 """
 import argparse
@@ -202,10 +203,40 @@ print('UAT02_STAGING_PROMOTION_REGISTRY_OK')
     need('UAT02_STAGING_PROMOTION_REGISTRY_OK' in out.splitlines(),'registry check')
 
 
+def server_backup(backup):
+    """Take a quiescent staging backup and verify both artifacts before apply."""
+    data_dir=Path('/var/lib/odoo-staging')
+    filestore=data_dir/'filestore'/DATABASE
+    need(filestore.is_dir() and not filestore.is_symlink(),'staging filestore path')
+    db_bytes=int(query("SELECT pg_database_size(current_database())"))
+    fs_bytes=sum(p.stat().st_size for p in filestore.rglob('*') if p.is_file())
+    need(shutil.disk_usage(backup).free > 2*(db_bytes+fs_bytes),'insufficient space for verified backup')
+    dump=backup/(DATABASE+'.dump')
+    archive=backup/(DATABASE+'-filestore.tar.gz')
+    with dump.open('wb') as stream:
+        subprocess.run(['runuser','-u','postgres','--','pg_dump','--format=custom','--dbname='+DATABASE],
+                       stdout=stream,check=True)
+    run('tar','--numeric-owner','--acls','--xattrs','-czf',str(archive),'-C',str(filestore.parent),DATABASE)
+    toc=run('pg_restore','--list',str(dump))
+    need('TABLE DATA' in toc and 'SCHEMA' in toc,'database backup TOC')
+    tarlist=run('tar','-tzf',str(archive))
+    need(bool(tarlist) and all(line.startswith(DATABASE+'/') for line in tarlist.splitlines()),
+         'filestore backup listing')
+    sums=run('sha256sum',str(dump),str(archive))
+    manifest=backup/'BACKUP_VALIDATED.txt'
+    manifest.write_text('host=erp-19632\ndatabase=uat-02\nfilestore=/var/lib/odoo-staging/filestore/uat-02\n'
+                        'consistency=odoo-uat02 stopped; no application connections\n'
+                        'pg_restore --list: PASS\ntar -tzf: PASS\n'+sums+'\n')
+    manifest.chmod(0o600)
+    print('UAT02_DATABASE_BACKUP_VALID',dump,flush=True)
+    print('UAT02_FILESTORE_BACKUP_VALID',archive,flush=True)
+    print('UAT02_BACKUP_SHA256',sums,flush=True)
+
+
 def apply(plan, pid):
     others=other_services()
-    # Staging is the only service stopped or restarted. GUI ZIP backup must
-    # already exist; the backup below is source only, not a DB backup.
+    # Staging is the only service stopped or restarted. Database and filestore
+    # are backed up and validated while Odoo is stopped, before source/schema changes.
     os.umask(0o077)
     backup=Path(tempfile.mkdtemp(prefix='uat02-stage-promotion-',dir='/root'))
     shutil.copytree(LIVE/UPDATE,backup/UPDATE)
@@ -222,6 +253,10 @@ def apply(plan, pid):
         need(baseline_check(plan)==pid and other_services()==others,'baseline changed')
         run('systemctl','stop',SERVICE)
         stopped=True
+        need(run('systemctl','show',SERVICE,'-p','MainPID','--value')=='0','staging did not stop')
+        need(query("SELECT count(*) FROM pg_stat_activity WHERE datname='uat-02' AND pid<>pg_backend_pid()")== '0',
+             'staging DB still has application connections')
+        server_backup(backup)
         need(installed()==plan['installed'],'module inventory drift')
         for name in (UPDATE,)+INSTALL:
             target=LIVE/name
@@ -269,12 +304,10 @@ def main():
     mode.add_argument('--source-check',action='store_true')
     mode.add_argument('--check',action='store_true')
     mode.add_argument('--apply',action='store_true')
-    parser.add_argument('--backup-gui-confirmed',action='store_true')
     args=parser.parse_args()
     plan=json.loads(PLAN.read_text())
     source_check(plan)
     if args.source_check:return
-    if args.apply:need(args.backup_gui_confirmed,'explicit GUI ZIP backup confirmation required')
     if args.apply:
         with open('/run/lock/ya-uat02-promotion.lock','a') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
