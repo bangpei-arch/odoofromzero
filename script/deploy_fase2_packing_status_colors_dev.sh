@@ -7,7 +7,7 @@ fail(){ echo "STOP: $*" >&2; exit 1; }
 [[ "$(hostname -s)" == odoo19c ]] || fail "Wrong host"
 cd "$(dirname "$0")/.."
 [[ "$(git branch --show-current)" == main ]] || fail "Use main"
-[[ "$(git remote get-url origin)" == *yussyakmal-dotcom/odoofromzero* ]] || fail "Wrong repo"
+[[ "$(git remote get-url origin)" == *bangpei-arch/odoofromzero* ]] || fail "Wrong repo"
 REF=1ea75d7dd9513fa8f2b475ca6c2c169382ae39ca
 REL=addons/ya_sale_production_capacity/views/finished_packing_display_views.xml
 ACTIVE=/opt/odoo19/custom-addons/ya_sale_production_capacity/views/finished_packing_display_views.xml

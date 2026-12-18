@@ -106,7 +106,7 @@ git -C "$REPO" rev-parse --verify "$TARGET_REF^{commit}" >/dev/null ||
 git -C "$REPO" rev-parse --verify "$BASE_REF^{commit}" >/dev/null ||
     fail "Missing historical main baseline"
 REMOTE="$(git -C "$REPO" remote get-url origin)"
-[[ "$REMOTE" == *"yussyakmal-dotcom/odoofromzero"* ]] ||
+[[ "$REMOTE" == *"bangpei-arch/odoofromzero"* ]] ||
     fail "Unexpected repository remote: $REMOTE"
 sudo test -f "$LIVE/finished_packing_integration.py" || fail "Installed addon source missing"
 sudo systemctl is-active --quiet odoo19 || fail "odoo19 service is not active"
