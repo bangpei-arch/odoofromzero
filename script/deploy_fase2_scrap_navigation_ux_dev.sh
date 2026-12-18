@@ -7,7 +7,7 @@ fail(){ echo "STOP: $*" >&2; exit 1; }
 [[ "$(hostname -s)" == odoo19c ]] || fail "Wrong host"
 cd "$(dirname "$0")/.."
 [[ "$(git branch --show-current)" == main ]] || fail "Use main"
-[[ "$(git remote get-url origin)" == *yussyakmal-dotcom/odoofromzero* ]] || fail "Wrong repo"
+[[ "$(git remote get-url origin)" == *bangpei-arch/odoofromzero* ]] || fail "Wrong repo"
 REF=131c9475e12bfa28158b75d06a0c7be78bb192ad
 BASE=98371e0c4780e1221b86783c96750894a2c1d17a
 REL=addons/ya_mo_scrap_navigation/views/scrap_navigation_views.xml

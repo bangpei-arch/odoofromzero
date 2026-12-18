@@ -52,7 +52,7 @@ Baca **[SKILL_ODOO19_ADDON_WORKFLOW.md](SKILL_ODOO19_ADDON_WORKFLOW.md)** sebelu
 - **JANGAN DISENTUH:** `erp-yussyakmal` (utama)
 - **JANGAN DISENTUH:** `erp-yussyakmal-integer-test` (checkpoint Purchasing)
 
-**Lingkungan:** Ubuntu + Odoo 19 Community, Odoo Python `/opt/odoo19/venv/bin/python3`, binary `/opt/odoo19/odoo/odoo-bin`, config `/etc/odoo19.conf`; custom addons aktif di `/opt/odoo19/custom-addons`; repository `~/odoofromzero`, GitHub `yussyakmal-dotcom/odoofromzero`. Jangan menganggap `git pull` saja sudah memperbarui addon aktif. Jangan commit data master privat ke repo publik.
+**Lingkungan:** Ubuntu + Odoo 19 Community, Odoo Python `/opt/odoo19/venv/bin/python3`, binary `/opt/odoo19/odoo/odoo-bin`, config `/etc/odoo19.conf`; custom addons aktif di `/opt/odoo19/custom-addons`; repository `~/odoofromzero`, GitHub `bangpei-arch/odoofromzero`. Jangan menganggap `git pull` saja sudah memperbarui addon aktif. Jangan commit data master privat ke repo publik.
 
 
 ## 2. Fokus arsitektur saat ini — RO toko dahulu (BELUM IMPLEMENTASI)

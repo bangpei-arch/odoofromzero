@@ -2,7 +2,7 @@
 
 **Tanggal:** 2026-Nov-25 (Asia/Jakarta)  
 **Status saat serah terima:** **DOCUMENTATION FREEZE** — pure rules & Sales Admin impact tests PASS; read-only clone audits PASS; **operator E2E SO→MO2→Packing/DO NOT YET PASS**.  
-**Repository:** `yussyakmal-dotcom/odoofromzero`, branch `main`.  
+**Repository:** `bangpei-arch/odoofromzero`, branch `main`.  
 **DB satu-satunya yang boleh dipakai untuk UAT Fase 2:** `erp-yussyakmal-mrp-test-RO_SO`.  
 **Checkpoint keputusan ringkas:** [CHECKPOINT_2026-11-25_FASE2_TIGA_KONSOLIDASI_SO_FIRST_FREEZE.md](CHECKPOINT_2026-11-25_FASE2_TIGA_KONSOLIDASI_SO_FIRST_FREEZE.md)  
 **Checkpoint rinci:** [CHECKPOINT_2026-11-25_FASE2_RO_SO_CLONE.md](CHECKPOINT_2026-11-25_FASE2_RO_SO_CLONE.md), terutama Bagian 57–67.  

@@ -8,7 +8,7 @@ case "$MODE" in --check|--apply) ;; *) echo STOP_USE_CHECK_OR_APPLY; exit 2;; es
 fail() { echo "STOP: $*" >&2; exit 1; }
 [[ "$(hostname -s)" == odoo19c ]] || fail "Wrong DEV host"
 cd "$(dirname "$0")/.."
-[[ "$(git remote get-url origin)" == *yussyakmal-dotcom/odoofromzero* ]] || fail "Wrong repository"
+[[ "$(git remote get-url origin)" == *bangpei-arch/odoofromzero* ]] || fail "Wrong repository"
 BASE=f856e0607daacdf9182333ad04d1448cdabae583
 CANDIDATE=25e879f9da035853b991d540543bb306975431a6
 PREFIX=addons/ya_sale_production_capacity/models

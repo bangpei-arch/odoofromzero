@@ -5,7 +5,7 @@ from odoo.exceptions import UserError
 from odoo.addons.ya_store_ro.models.packing_lock import lock_ro_slot
 from odoo.addons.ya_sale_production_capacity.models.closing_lifecycle import design_b_enabled
 from odoo.addons.ya_sale_production_capacity.models.final_packing_proposal_rules import source_digest
-from .rules import balances, check_stock, split, validate
+from .rules import balances, check_stock, split, units, validate
 
 ADMIN = 'ya_store_ro.group_ya_packing_admin'
 TOKEN = object()
@@ -39,6 +39,49 @@ def batch_of(pick):
     return (pick.ya_fg_batch_id or pick.ya_mo2_fg_release_line_id.finalization_id.batch_id
             or pick.ya_mo3_fg_release_line_id.finalization_id.batch_id)
 
+
+def historical_dispatch_totals(env, root, batch_ids, recorded_ids):
+    """Read completed native store dispatches from pre-distribution batches.
+
+    The immutable native batch link establishes attribution. A receipt or an
+    open dispatch is never a second stock outflow from Packing.
+    """
+    totals = defaultdict(Counter)
+    if not batch_ids:
+        return totals
+    company = env.company.id
+    historical = env['stock.picking'].sudo().search([
+        ('company_id', '=', company), ('state', '=', 'done'),
+        ('ya_store_stage', '=', 'dispatch'), ('ya_store_batch_id', 'in', list(batch_ids)),
+        ('id', 'not in', list(recorded_ids)), ('ya_source_dispatch_id', '=', False),
+        ('ya_sp_batch_id', '=', False), ('ya_sp_source_id', '=', False)])
+    if not historical:
+        return totals
+    packing = env['stock.warehouse'].sudo().search([
+        ('company_id', '=', company), ('code', '=', 'PCK'), ('lot_stock_id', '=', root.id)])
+    transit = env['stock.location'].sudo().search([
+        ('usage', '=', 'transit'), ('name', '=', 'Inter-warehouse transit'),
+        ('company_id', 'in', [False, company])])
+    if len(packing) != 1 or len(transit) != 1 or not packing.out_type_id:
+        return totals
+    for pick in historical:
+        store = pick.ya_store_warehouse_id
+        if (not store or store.company_id.id != company or not (store.code or '').startswith('T_')
+                or pick.picking_type_id != packing.out_type_id
+                or pick.location_id != root or pick.location_dest_id != transit):
+            continue
+        moves = [m for m in pick.move_ids if m.state != 'cancel' and not m.scrap_id]
+        if not moves or any(m.state != 'done' or m.company_id.id != company
+                            or m.location_id != root or m.location_dest_id != transit for m in moves):
+            continue
+        try:
+            amounts = Counter()
+            for move in moves:
+                amounts[move.product_id.id] += units(qty(move))
+        except ValueError:
+            continue
+        totals[pick.ya_store_batch_id.id].update(amounts)
+    return totals
 
 def stock_by_batch(env, root, target_ids):
     """Account for actual finished receipts, linked scrap, package assembly and
@@ -106,6 +149,20 @@ def stock_by_batch(env, root, target_ids):
                     if m.state != 'assigned' or abs(m.quantity - m.product_uom_qty) > 1e-7:
                         issues[bid] = 'Selesaikan reservasi atau validasi pengiriman terlebih dahulu.'
                     pending[bid][m.product_id.id] += qty(m, 'product_uom_qty')
+    # Legacy store DOs have a native batch link but no Final Packing Distribution.
+    # Account only for proven completed outflows, without making legacy batches
+    # eligible for a new surplus transfer or counting a modern DO twice.
+    distribution_batches = {dist.release_id.batch_id.id for dist in distributions}
+    recorded_ids = {pick.id for deliveries in picks.values() for pick in deliveries}
+    historical = historical_dispatch_totals(
+        env, root, set(received) - distribution_batches, recorded_ids)
+    for bid, amounts in historical.items():
+        # Preserve protection when historical evidence exceeds the available
+        # batch receipt. Never offset an unexplained deficit with another batch.
+        if any(amount > received[bid][pid] - used[bid][pid] - sent[bid][pid] - pending[bid][pid]
+               for pid, amount in amounts.items()):
+            continue
+        sent[bid].update(amounts)
     outstanding = Counter()
     for bid, items in received.items():
         for pid, amount in items.items():

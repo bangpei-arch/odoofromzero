@@ -5,7 +5,7 @@ Salin seluruh teks setelah garis pemisah ke sesi baru.
 
 Lanjutkan proyek **ODOO FROM ZERO**, Odoo 19 Community YA Bakery, langsung dari checkpoint resmi terbaru:
 `doc/CHECKPOINT_2026-12-11_FASE2_MO_YIELD_DEV_DEPLOY_HANDOVER.md`
-di repository GitHub **`yussyakmal-dotcom/odoofromzero`, branch `main`**.
+di repository GitHub **`bangpei-arch/odoofromzero`, branch `main`**.
 
 **WAJIB buka dan baca sendiri dokumen tersebut, lalu ikuti referensi handover Fase 1, tiga konsolidasi Fase 2, checkpoint 25 November, checkpoint desain yield/scrap 9 Desember, dan source yang disebut di dalamnya.** Jangan hanya membaca checkpoint terbaru tanpa memahami big picture PP1/release rencana MO1/MR1 → SO Closing/PP2/release MO2/MR2 → MO1 dan MO2 dapat dikerjakan paralel → FG Dapur→PCK→Post Produksi→DO→Store Receipt.
 

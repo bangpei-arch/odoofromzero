@@ -2,7 +2,7 @@
 
 **Tanggal checkpoint:** 2026-12-09 (Asia/Jakarta)  
 **Project:** ODOO FROM ZERO — YA Bakery, Odoo 19 Community  
-**Repo sumber:** `yussyakmal-dotcom/odoofromzero` — branch `main`  
+**Repo sumber:** `bangpei-arch/odoofromzero` — branch `main`  
 **Status:** **AUDIT UAT READ-ONLY + KEPUTUSAN DESAIN OWNER; BELUM IMPLEMENTASI, BELUM PASS UAT PERBAIKAN.**  
 **PENTING:** **Implementasi dan perbaikan wajib dilakukan lebih dulu di ENVIRONMENT DEVELOPMENT AWAL**, bukan langsung pada UAT `erp-19632`; hasil commit diuji lebih dulu dan baru setelah itu dideploy secara terkendali ke UAT. Production dan Fase 1 tidak disentuh.
 

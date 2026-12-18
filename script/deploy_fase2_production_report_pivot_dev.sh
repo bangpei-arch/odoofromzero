@@ -6,7 +6,7 @@ fail(){ echo "STOP: $*" >&2; exit 1; }
 [[ "${1:-}" == --apply ]] || fail "Explicit --apply required"
 [[ "$(hostname -s)" == odoo19c ]] || fail "Wrong DEV host"
 cd "$(dirname "$0")/.."
-[[ "$(git remote get-url origin)" == *yussyakmal-dotcom/odoofromzero* ]] || fail "Wrong repository"
+[[ "$(git remote get-url origin)" == *bangpei-arch/odoofromzero* ]] || fail "Wrong repository"
 BASE=eb54fba06b461c2d8c9e52adbe66d0be2a3c51b0
 CANDIDATE=c8a3b4d865ad37eec3033ca57311223494a139a3
 DB=erp-yussyakmal-mrp-test-RO_SO

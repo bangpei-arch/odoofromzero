@@ -1,6 +1,6 @@
 # CHECKPOINT TERKINI — ODOO FROM ZERO — 23 NOVEMBER 2026
 **Status resmi handover; keputusan terakhir mengungguli catatan historis sebelumnya.**
-**Repository:** `yussyakmal-dotcom/odoofromzero`.
+**Repository:** `bangpei-arch/odoofromzero`.
 **DB yang boleh diuji:** `erp-yussyakmal-mrp-test`.
 **DILARANG menyentuh:** `erp-yussyakmal` (utama) atau `erp-yussyakmal-integer-test` (Purchasing test).
 

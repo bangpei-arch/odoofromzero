@@ -4,7 +4,7 @@
 
 **BACA INI TERLEBIH DAHULU.** Menggantikan status operasional yang bertentangan dalam handover lama, **bukan** menghapus riwayat sebelumnya.
 
-- Repository: `yussyakmal-dotcom/odoofromzero`; branch `main`.
+- Repository: `bangpei-arch/odoofromzero`; branch `main`.
 - Feri menangani terminal/server dan deploy; owner memvalidasi alur bisnis di UI.
 - **DB aktif untuk pengujian Manufacturing:** `erp-yussyakmal-mrp-test` (BUKAN `erp-yussyakmal` produksi atau `erp-yussyakmal-integer-test`).
 - Odoo 19 Community / Ubuntu 24; repo server `~/odoofromzero`.

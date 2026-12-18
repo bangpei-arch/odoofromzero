@@ -3,7 +3,7 @@
 # ODOO FROM ZERO — Handoff Proyek
 **Tanggal:** 20 November 2026 WIB  
 **Pemilik pekerjaan teknis/server:** Feri  
-**Repository:** https://github.com/yussyakmal-dotcom/odoofromzero
+**Repository:** https://github.com/bangpei-arch/odoofromzero
 
 > Sumber: keputusan dan hasil log yang dibagikan Feri selama percakapan panjang. Ini bukan audit live server. Sebelum mengubah database, cek keadaan aktual dan lakukan PREVIEW. Feri telah **secara eksplisit mengizinkan** publikasi metadata teknis server/database pada repository publik. Jangan masukkan password, secret, token, isi daftar vendor, atau file sumber privat ke GitHub.
 
@@ -107,7 +107,7 @@ sudo systemctl is-active odoo19.service
 
 Salin pesan:
 
-> Kita lanjut **ODOO FROM ZERO**. Saya **Feri**. Baca seluruh dokumen `doc/ODOO_FROM_ZERO_HANDOFF_2026-11-20.md` di `yussyakmal-dotcom/odoofromzero` terlebih dahulu. Jangan asumsikan masalah terakhir selesai: UI Master Multi-UoM sebelumnya error `product_categ_id field is undefined`. Fokus stabilisasi UI master, uji filter kategori dan ekspor/impor XLSX pada `erp-yussyakmal-integer-test`; jangan ubah DB utama tanpa uji, snapshot, dan persetujuan. Catat hasil baru ke dokumen handoff agar konteks tidak hilang.
+> Kita lanjut **ODOO FROM ZERO**. Saya **Feri**. Baca seluruh dokumen `doc/ODOO_FROM_ZERO_HANDOFF_2026-11-20.md` di `bangpei-arch/odoofromzero` terlebih dahulu. Jangan asumsikan masalah terakhir selesai: UI Master Multi-UoM sebelumnya error `product_categ_id field is undefined`. Fokus stabilisasi UI master, uji filter kategori dan ekspor/impor XLSX pada `erp-yussyakmal-integer-test`; jangan ubah DB utama tanpa uji, snapshot, dan persetujuan. Catat hasil baru ke dokumen handoff agar konteks tidak hilang.
 
 Setelah setiap milestone, perbarui file ini dengan tanggal, versi/commit, DB target, hasil tes, status `OK/BELUM`, dan langkah berikutnya.
 

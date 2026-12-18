@@ -1,7 +1,7 @@
 # CHECKPOINT — FASE 2: MO1/MO2 YIELD VARIANCE, DEPLOYMENT DEVELOPMENT
 **Tanggal:** 2026-12-11 WIB  
 **Proyek:** ODOO FROM ZERO / YA Bakery / Odoo 19 Community  
-**Repository resmi:** https://github.com/yussyakmal-dotcom/odoofromzero — **main**  
+**Repository resmi:** https://github.com/bangpei-arch/odoofromzero — **main**  
 **Status:** **SOURCE/PURE PASS; DEVELOPMENT DEPLOY PASS; NATIVE PRODUCE MO1/MO2 → PCK ROLLBACK PASS. SCRAP + YIELD + OPERATOR + MO2-FIRST STAGED ROLLBACK PASS; SCRAP LIVE DEV DEPLOY PASS; GUI DEV MO1 SCRAP → TOKO OWNER PASS (12 DESEMBER 2026).**  
 **Instruksi owner:** lanjut bekerja seperti biasa: baca dokumentasi + source GitHub, buat script di GitHub **main**, Feri hanya menjalankan di server; jangan memindahkan pekerjaan ke branch baru, jangan menumpuk patch, jangan meminta audit/tes ulang yang sudah PASS. Jangan mengganti kebijakan bisnis demi algoritma.
 

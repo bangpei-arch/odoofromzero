@@ -1,6 +1,6 @@
 # YA Production Capacity — Buffer Dapur, produksi bertahap dan late SO
 
-**Checkpoint desain, 15 Desember 2026 WIB.** Acuan kode [main saat tinjauan](https://github.com/yussyakmal-dotcom/odoofromzero/tree/12af2a4324d4355ffa3f702730ff43705df3a9bc). Keputusan bisnis di bawah menggantikan aturan lama hanya untuk rancangan siklus baru. Status implementasi per fungsi ada di §10. DEV dan UAT-02 masih mengikuti implementasi sebelumnya.
+**Checkpoint desain, 15 Desember 2026 WIB.** Acuan kode [main saat tinjauan](https://github.com/bangpei-arch/odoofromzero/tree/12af2a4324d4355ffa3f702730ff43705df3a9bc). Keputusan bisnis di bawah menggantikan aturan lama hanya untuk rancangan siklus baru. Status implementasi per fungsi ada di §10. DEV dan UAT-02 masih mengikuti implementasi sebelumnya.
 
 ## 1. Tujuan dan batas keputusan
 
@@ -129,7 +129,7 @@ Tinjauan statis terarah pada kode main, bukan bukti eksekusi. Nama file tanpa pa
 
 ## 10. Checkpoint implementasi BD dan PP1 — 15 Desember 2026 WIB
 
-**SOURCE READY, DEV dan GUI pending.** [Source 6af5067](https://github.com/yussyakmal-dotcom/odoofromzero/commit/6af50679ddfdfdcdb61e19b9aa0d942931fe1ace). Satu fungsi baru di aplikasi yang sama. Tidak ada instalasi, perubahan database atau restart di sesi ini.
+**SOURCE READY, DEV dan GUI pending.** [Source 6af5067](https://github.com/bangpei-arch/odoofromzero/commit/6af50679ddfdfdcdb61e19b9aa0d942931fe1ace). Satu fungsi baru di aplikasi yang sama. Tidak ada instalasi, perubahan database atau restart di sesi ini.
 
 - ya_kitchen_buffer 19.0.1.0.0 menambah Sebelum Produksi → Buffer Dapur. Mengikuti akses Manufacturing Manager yang sudah digunakan untuk Upload Planning. Belum ada perubahan anggota grup atau hak Closing. Dokumen per Planning Published di perusahaan aktif, tanggal kirim, slot, dapur. Judul mengikuti tanggal, slot dan kode dapur.
 - Unduh XLSX dari Draft. Isi hanya Qty BD. Baris kosong atau nol dilewati, Qty negatif, pecahan, formula, SKU ganda, template tidak cocok dan seluruhnya nol ditolak. Muat ulang mengganti baris Draft setelah validasi. Confirm mengunci dokumen. Pengguna tidak mengubah baris langsung. BD mengikuti batas penerimaan RO yang sedang berlaku. Versi ini belum menyediakan koreksi BD Confirmed.

@@ -5,7 +5,7 @@ set -euo pipefail
 [[ "$(hostname -s)" == odoo19c ]] || { echo STOP_WRONG_HOST; exit 1; }
 cd "$(dirname "$0")/.."
 [[ "$(git branch --show-current)" == main ]] || { echo STOP_WRONG_BRANCH; exit 1; }
-[[ "$(git remote get-url origin)" == *yussyakmal-dotcom/odoofromzero* ]] || { echo STOP_WRONG_REPO; exit 1; }
+[[ "$(git remote get-url origin)" == *bangpei-arch/odoofromzero* ]] || { echo STOP_WRONG_REPO; exit 1; }
 CANDIDATE=6fe7c806228d78dad7ea44c18f5b5e771c102c03
 git merge-base --is-ancestor "$CANDIDATE" origin/main
 git diff --quiet "$CANDIDATE" -- addons/ya_delivery_schedule

@@ -6,7 +6,7 @@ fail(){ echo "STOP: $*" >&2; exit 1; }
 [[ "${1:-}" == --apply ]] || fail "Use --apply on approved DEV only"
 [[ "$(hostname -s)" == odoo19c ]] || fail "Wrong host"
 cd "$(dirname "$0")/.."
-[[ "$(git remote get-url origin)" == *yussyakmal-dotcom/odoofromzero* ]] || fail "Wrong repo"
+[[ "$(git remote get-url origin)" == *bangpei-arch/odoofromzero* ]] || fail "Wrong repo"
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || fail "Pull main first"
 DB=erp-yussyakmal-mrp-test-RO_SO
 ADDON=ya_wip_management

@@ -1,7 +1,7 @@
 # CHECKPOINT — ODOO FROM ZERO / Fase 2 RO + SO
 **Tanggal:** 25 November 2026 (WIB)
 **Status:** checkpoint perpindahan environment dan dokumentasi; **belum ada install addon Fase 2**
-**Repository:** `yussyakmal-dotcom/odoofromzero`, `main`
+**Repository:** `bangpei-arch/odoofromzero`, `main`
 
 > **KOREKSI TERBARU OWNER — 25 NOV 2026: QUOTATION TIDAK BOLEH DIBLOKIR OLEH SLOT.** Tanggal/slot YA baru diwajibkan pada tahap konfirmasi menjadi Sales Order, bukan saat pembuatan Draft/Sent quotation. Source `ya_sale_production_capacity` v19.0.1.0.4 memakai wizard saat Confirm; saat ini wizard **fail-closed** sampai reservasi kapasitas SO/Paket siap. Lihat Bagian 12. Catatan sebelumnya yang menyebut wajib sejak create bersifat historis dan telah digantikan.
 
