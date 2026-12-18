@@ -1,6 +1,6 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
-Pembaruan: 2026-Dec-15 WIB. Scope: YA Bakery, Odoo 19 Community, repository yussyakmal-dotcom/odoofromzero, main.
+Pembaruan: 2026-Dec-15 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero, main.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.
 
 ## 0. START HERE — urutan membaca
@@ -182,7 +182,7 @@ DEV host odoo19c / user feri / repo ~/odoofromzero / DB erp-yussyakmal-mrp-test-
 UAT erp-19632 distinct server even with same DB name; no implicit authorization. Original test DB erp-yussyakmal-mrp-test, purchasing test erp-yussyakmal-integer-test, original main erp-yussyakmal: historical, not target for current DEV. Do not ask repeatedly what is already documented. Never treat pull as install. Use GitHub main scripts, short Feri commands, redirect long log to ~/name.txt 2>&1, tail -n 15/25; full log only when needed. Backup before explicit apply, exact baseline checks, narrow upgrade, rollback QA, no production data writes without authorization. Read [addon workflow](SKILL_ODOO19_ADDON_WORKFLOW.md). No public upload of private masters or credentials.
 
 ## 11. Mandatory session prompt (stable)
-"Lanjut ODOO FROM ZERO YA Bakery Odoo19 Community. WAJIB buka dan baca doc/MASTER_PROJECT_STATUS.md di yussyakmal-dotcom/odoofromzero main terlebih dahulu, kemudian checkpoint aktif dan rujukan dependency. Jangan kehilangan big picture. Pisahkan keputusan owner, desain, source, DEV/UAT/GUI evidence. Protect What Has Passed. Jangan ulang tes atau ubah master/modul yang sudah selesai tanpa alasan. Feri menjalankan script dari GitHub main. Ikuti scope aktif dan perbarui MASTER_PROJECT_STATUS setelah milestone."
+"Lanjut ODOO FROM ZERO YA Bakery Odoo19 Community. WAJIB buka dan baca doc/MASTER_PROJECT_STATUS.md di bangpei-arch/odoofromzero main terlebih dahulu, kemudian checkpoint aktif dan rujukan dependency. Jangan kehilangan big picture. Pisahkan keputusan owner, desain, source, DEV/UAT/GUI evidence. Protect What Has Passed. Jangan ulang tes atau ubah master/modul yang sudah selesai tanpa alasan. Feri menjalankan script dari GitHub main. Ikuti scope aktif dan perbarui MASTER_PROJECT_STATUS setelah milestone."
 
 ## 12. Maintenance
 This is a living index, not a replacement for technical checkpoints. Every change must preserve historical evidence and list actual commit/target/test markers in relevant checkpoint. Update this file at every handoff, record unresolved business decisions separately from defects/QA gaps, and change active pointer only when owner changes priority. If evidence is missing, state missing; never fabricate completion percentages or production readiness.
