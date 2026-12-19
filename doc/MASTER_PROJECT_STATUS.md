@@ -57,6 +57,8 @@
 
 **Cleanup salinan setelah SSH pulih — PASS** — PostgreSQL uji privat dihentikan dan salinan `/tmp/ya-prod-reconcile-dc4z2amy` serta arsip server sementara dihapus. Service production active, PID 326477 tetap, login HTTP 200. Cleanup pending selesai, belum deploy/restart production. [Rencana transport](PLAN_2026-12-18_PRODUCTION_TRANSPORT_CANDIDATE.md).
 
+**19 Des 2026 13:37 WIB — kandidat dipush dan final read-only check** — `c445980` menyimpan manifest exact dan bukti rehearsal. Production/staging/DEV active, login HTTP 200; production 117 installed/0 queued, transaksi utama nol, Design B absent, cleanup uji selesai, disk free 4,98 GB. Kesiapan sebatas registry/upgrade/rollback clone; backup maintenance, script apply terkunci serta QA GUI/end-to-end dan post-rollback login masih pending. Belum apply/restart. [Rencana transport](PLAN_2026-12-18_PRODUCTION_TRANSPORT_CANDIDATE.md).
+
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
 Pembaruan: 2026-Dec-18 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero. Status aktif pada branch `uat03/packing-surplus-e4bc84f`; ringkasan main 15 Desember dipertahankan sebagai baseline historis.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.

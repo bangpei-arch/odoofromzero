@@ -149,3 +149,7 @@ Arsip exact 11 addon diuji sebagai overlay bersama salinan OCA production; 120 m
 ## Cleanup salinan selesai setelah SSH pulih
 
 SSH erp-19632 pulih. PostgreSQL uji privat dihentikan, direktori `/tmp/ya-prod-reconcile-dc4z2amy` serta arsip server sementara dihapus. Production `odoo` active, PID 326477, login HTTP 200; tidak deploy/restart production. Cleanup pending pada milestone sebelumnya selesai.
+
+## Pemeriksaan terakhir setelah push · 19 Des 2026 13:37 WIB
+
+Commit kandidat `c445980` dipush ke repo baru. Ketiga service aktif dan login HTTP 200; production PID 326477 tetap, installed 117/queued 0, Design B absent, transaksi utama yang diperiksa nol. Cleanup uji terkonfirmasi, disk free 4,98 GB desimal. Readiness dibatasi rehearsal registry/upgrade/rollback; backup maintenance baru, QA GUI/end-to-end, login sesudah rollback dan script apply terkunci masih belum selesai. Detail [rencana kandidat](PLAN_2026-12-18_PRODUCTION_TRANSPORT_CANDIDATE.md). Tidak ada apply.
