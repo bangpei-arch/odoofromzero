@@ -123,3 +123,29 @@ Marker `CORE_PARITY_STAGE2_PASS 48983 966 126`: checksum core lengkap sama di ke
 ## Konfirmasi login owner · 18 Des 2026 WIB
 
 Owner mengonfirmasi login akun DEV `uat-03-data` dan staging `uat-02` berhasil setelah parity tahap 2. Bukti ini mencakup login, sedangkan penerimaan seluruh alur bisnis tetap memerlukan uji yang relevan. Production belum dipromosikan.
+
+## Audit kandidat production baca saja · 18 Des 2026 WIB
+
+Owner meminta perbandingan staging vs production `erp-yussyakmal-01`, tanpa deploy. Service `odoo` PID 326477 memakai `/opt/odoo/odoo/odoo-bin`, role PostgreSQL `odoo_prod`; service staging PID 336303. Query BEGIN READ ONLY: production 117 installed, staging 126, kedua daftar production subset staging; production 0 pending, `ya.design_b.enabled` absent. Tambahan staging 4 YA (`ya_kitchen_buffer`, `ya_mo_checklist`, `ya_packing_surplus`, `ya_production_menus`) dan 5 native (`loyalty`, `pos_discount`, `pos_loyalty`, `pos_sale_loyalty`, `sale_loyalty`). Versi satu modul bersama berbeda: `ya_sale_production_capacity` prod 19.0.1.22.7 vs staging 19.0.1.23.0, 47 file changed dan 6 staging-only. `ya_finished_packing_transfer/models/finished_packing.py`, `ya_packing_store_delivery/models/store_delivery.py`, `ya_store_ro/models/packing_lock.py` berbeda walau versi sama. Empat YA baru tidak ditemukan pada path production. Enam YA tercatat installed production tetapi manifest tidak ditemukan pada configured addon paths maupun implicit `/var/lib/odoo-prod/addons/19.0`: `ya_capacity_reporting`, `ya_mo_component_consumption`, `ya_mo_scrap_navigation`, `ya_wip_management`, `ya_wip_material_preview`, `ya_wip_planning`. Perlu diagnosis registry/runtime aktual dan histori source sebelum paket direncanakan; jangan menganggap modul berfungsi karena DB menyatakan installed. Production live belum restart.
+
+Bukti staging: login owner, registry dan mock P1 open/closed PASS; actual closed P1 backend PASS sebelum parity; surplus backend fixture rollback PASS sebelum parity; BD/menu GUI smoke dan login, bukan uji alur GUI transaksi; Checklist registry/referensi tersedia tanpa QA GUI spesifik; core/native registry/P1 mock/login PASS setelah parity, bukan keseluruhan QA native. DEV owner melaporkan alur surplus dan P1 GUI PASS sebelum standardisasi guard; validasi penerimaan masing-masing pada staging dan production diperlukan. P3/MO3 end-to-end belum dibuktikan. `ya.design_b.enabled` production absent sehingga source canonical perlu evaluasi policy dan fence, bukan copy langsung. Tidak ada deployment atau modifikasi server dalam audit.
+
+## Diagnosis source production dan kandidat transport · 18 Des 2026 WIB
+
+Log `/var/log/odoo/odoo.log` 12:58:12–14 UTC pada PID production 326477 secara eksplisit menunjukkan enam addon installed dilewati saat registry dimuat. Source tidak ada pada configured/implicit paths, penyebab hilangnya belum diketahui. Source staging untuk enam tersedia; empat identik Git dan dua WIP berbeda hanya README. P1/BD/menu/surplus beserta guard/dependency dirinci dalam [rencana kandidat production](PLAN_2026-12-18_PRODUCTION_TRANSPORT_CANDIDATE.md) dengan hash staging dan blocker compatibility/QA. Belum ada apply atau restart.
+
+## Kompatibilitas production dan transaksi kosong · 18 Des 2026 WIB
+
+Owner menyatakan production harus kosong transaksi. Audit read-only menemukan 85 tabel transaksi yang ada dari daftar 93 semuanya kosong (8 belum ada); 5.047 product_value product-only, 69 WIP Maximum Stock dipertahankan. Core production/staging identik 48.983 file, hash `18333a593fa2151fc70a6276e7d176ddd278b385106acb4cc2a6afc84c47201f`. Schema inventory berbeda 4 entri prod-only, 287 staging-only; Design B production absent, fence ada nol. Versi/dependency enam addon missing cocok staging. Kandidat code-only lokal tar dan keterbatasan QA dicatat di [rencana transport](PLAN_2026-12-18_PRODUCTION_TRANSPORT_CANDIDATE.md). Tidak ada deploy, restart atau transaksi diubah.
+
+## Uji salinan production terisolasi · 18 Des 2026 WIB
+
+Dump production dipulihkan ke PostgreSQL socket privat tanpa listener TCP, cron/mail clone dinonaktifkan. Percobaan pertama invalid karena source OCA tidak lengkap; salinan diulang dari dump dengan seluruh extra-addons staging. Upgrade capacity dan install BD/menu/surplus PASS, 120 modul ter-load, enam addon recovery terimpor, Design B aktif hanya di clone, mock P1 buka/tutup PASS, 19 tabel master cocok baseline, transaksi utama kosong. Lingkup source lebih luas dari payload 11 addon dan perlu reconciliation. PostgreSQL privat dihentikan, salinan dihapus, PID production 326477 tetap. Detail dan batas QA pada [rencana transport](PLAN_2026-12-18_PRODUCTION_TRANSPORT_CANDIDATE.md).
+
+## Rekonsiliasi kandidat dan rollback salinan · 18 Des 2026 WIB
+
+Arsip exact 11 addon diuji sebagai overlay bersama salinan OCA production; 120 modul loaded, enam addon recovery dan registry PASS, transaksi utama nol. Latihan rollback pada database salinan baru, source overlay dan filestore cocok 20 tabel awal, 117 modul dan 523 file; PID production 326477 sama saat tes. SSH timeout setelahnya, pembersihan PostgreSQL privat dan direktori `/tmp/ya-prod-reconcile-dc4z2amy` belum terkonfirmasi, status production setelah timeout belum diketahui. Detail [rencana](PLAN_2026-12-18_PRODUCTION_TRANSPORT_CANDIDATE.md).
+
+## Cleanup salinan selesai setelah SSH pulih
+
+SSH erp-19632 pulih. PostgreSQL uji privat dihentikan, direktori `/tmp/ya-prod-reconcile-dc4z2amy` serta arsip server sementara dihapus. Production `odoo` active, PID 326477, login HTTP 200; tidak deploy/restart production. Cleanup pending pada milestone sebelumnya selesai.

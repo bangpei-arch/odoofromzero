@@ -1,0 +1,81 @@
+# Kandidat transport production · 18 Desember 2026 WIB
+
+## Status kandidat yang berlaku
+
+Arsip exact dari commit `1f2f71a` sudah diuji dengan salinan dependency OCA dan bridge production, menghasilkan 120 modul loaded; rollback database/source/filestore lulus pada lingkup yang dicatat di bawah. Cleanup salinan sudah selesai. [Manifest file kandidat](../script/production_transport_candidate_20261218.json) menyimpan hash per file agar arsip dapat direproduksi dan diperiksa. Delapan addon installed dipulihkan/disamakan source, upgrade capacity dan install tiga addon baru; core, OCA dan dua bridge production memakai baseline production yang diuji. Catatan lama di bawah disimpan menurut urutan audit; hasil rehearsal exact menggantikan keraguan scope pada percobaan awal.
+
+Sebelum apply masih perlu backup production database+filestore+source saat maintenance, checksum baseline terbaru dan persetujuan apply owner. QA GUI/end-to-end dan login sesudah rollback belum dibuktikan. Penilaian kandidat teknis berdasarkan registry, schema upgrade, mock P1 pada rehearsal awal, dan restore clone, bukan penerimaan seluruh alur bisnis.
+
+Status: persiapan dan diagnosis baca saja. Target `erp-19632`, database `erp-yussyakmal-01`, service `odoo`, role PostgreSQL `odoo_prod`. Tidak ada apply atau approval deploy pada tahap ini. Source Git branch `uat03/packing-surplus-e4bc84f` commit `1f2f71a`; staging source diperiksa cocok dengan Git untuk delapan addon scope utama berikut.
+
+| Addon | Aksi kandidat | File | SHA256 tree staging |
+|---|---|---:|---|
+| ya_sale_production_capacity | upgrade 19.0.1.22.7 → 19.0.1.23.0 | 85 | 7379f5c3da234ce0f2f93612a3815dd8aecd4378f6739d2905cbaaae81019ac0 |
+| ya_kitchen_buffer | install 19.0.1.0.0 | 7 | cdf175c02bbe4b91d919662b52483f795cb466a317cea021c9c6c4b004fafb9f |
+| ya_production_menus | install 19.0.1.0.0 | 5 | bd2e4b633ce7cc43ba219aa6c3d56aac0cdc8f778ea4fa8e6bfea757ad3f9861 |
+| ya_packing_surplus | install 19.0.1.0.0 | 6 | f9f66d9a772c451a4b86699305328b9beb61f08b38620507df3efe294bd23e64 |
+| ya_store_ro | source guard / fence, already installed 19.0.8.1.3 | 24 | 98e496cd5fae02062a851acc09fb04942ed5175fef5b26ee5e3793f689a5d1e2 |
+| ya_capacity_reporting | source missing, installed 19.0.1.0.5 | 14 | 5076348ff128c8f66ce4f8d310aa075efd08e342609aff41af01cc69025ca016 |
+| ya_mo_component_consumption | source missing, installed 19.0.1.0.0 | 5 | 3cef130ba38de585d264f0f1e8918d4750d4cae9cc93ee3d6946975f89596f80 |
+| ya_mo_scrap_navigation | source missing, installed 19.0.1.0.0 | 5 | 072d017df58a4109137dfc6b3219ef5e0c3d60baf54a6f7ea4f377398d80fdaa |
+
+Tree digest is SHA256 over sorted relative path + NUL + raw SHA256 file digest; exclude Python cache/pyc/pyo. Full candidate source is in Git; do not interpret this manifest as an executable deployment. Buffer depends on capacity and openpyxl; menus depends on capacity reporting and buffer; surplus depends on menus and capacity. Existing staging `ya_store_ro` guard is required by capacity and reporting. Five native Loyalty/POS modules and `ya_mo_checklist` are outside requested candidate; do not install automatically.
+
+## Six production modules skipped during registry load
+
+The configured and implicit addon paths contain no manifest for six modules, although PostgreSQL `ir_module_module` marks them installed. Production logfile `/var/log/odoo/odoo.log` records on 18 Dec 2026 12:58:12–12:58:14 UTC, PID 326477, all six skipped as not installable, followed by an explicit error listing them as not loaded. Thus the last observed production startup registry skipped them. Menus, actions and model metadata remain in the DB and do not establish loaded Python code. No runtime restart or model invocation was performed for this diagnosis. Earlier same-day PID 326273 logged the same finding. The cause of the files disappearing and the currently observed business impact remain unknown.
+
+| Installed module | DB version | Staging tree SHA256 | Git vs staging |
+|---|---|---|---|
+| ya_capacity_reporting | 19.0.1.0.5 | 5076348ff128c8f66ce4f8d310aa075efd08e342609aff41af01cc69025ca016 | identical |
+| ya_mo_component_consumption | 19.0.1.0.0 | 3cef130ba38de585d264f0f1e8918d4750d4cae9cc93ee3d6946975f89596f80 | identical |
+| ya_mo_scrap_navigation | 19.0.1.0.0 | 072d017df58a4109137dfc6b3219ef5e0c3d60baf54a6f7ea4f377398d80fdaa | identical |
+| ya_wip_management | 19.0.1.0.2 | 7f0bf772a8c380fefd36bada2a4742514d7e4df72b8e0592554e4f7478a82497 | README.md differs only |
+| ya_wip_material_preview | 19.0.1.0.14 | 2ab07e0c452361183093ba326d0e719609140661f4e465e54ea723b7cc7492e3 | identical |
+| ya_wip_planning | 19.0.1.0.6 | 0cc74e36b094795cfa57a15b6a37c78ddd42966e0625ea92cdeada63cf16fc96 | README.md differs only |
+
+Restoring six installed sources is a distinct repair candidate, because the planned restart must not continue with them missing. Confirm staging manifests match production installed versions and exact dependency closure, inspect WIP README divergence and live schema/data compatibility. Reintroducing those classes may change runtime behavior on existing production data. No source restore, module upgrade, registry reload or restart was performed.
+
+## Preconditions to finalize executable transport
+
+- Determine production core/native compatibility against exact staging baseline, including `ya_finished_packing_transfer` and `ya_packing_store_delivery` differences. Do not replace the entire core implicitly.
+- Production parameter `ya.design_b.enabled` is absent. Examine production state, fence table, records and config before any change to this switch or guard. Retain concurrency protections and confirm owner business policy for production.
+- Assess missing-source recovery independently, then prepare one tested deployment sequence with exact baseline fingerprints, complete dependency graph, backup database + filestore + source, maintenance boundary, restore rehearsal and full rollback for schema changes. Validate on a representative isolated copy before any production operation.
+- Staging evidence includes login/registry, P1 mock and earlier backend rejection, and Packing Surplus rollback fixture before parity. It does not establish full staging GUI transaction, Buffer Dapur GUI calculations, P3/MO3, or end-to-end operational acceptance. The owner reported DEV GUI success for P1 and surplus before guard standardization. Capture acceptance evidence for requested changes before promotion.
+- Production currently has 117 installed and no queued modules; three requested YA additions yield 120; Checklist remains outside scope. Do not uninstall existing modules. `ya_sale_production_capacity` update brings P3/MO3 source and schema dependencies and needs focused compatibility review.
+
+No production database backup, service restart, code deployment, or transaction mutation was performed in this audit.
+
+## Pemeriksaan kompatibilitas lanjutan dan kondisi transaksi production
+
+Owner menyatakan production harus kosong transaksi. Pada 18 Des 2026, audit read-only memeriksa daftar 93 tabel transaksi dari reset staging: 85 tabel yang ada di production semuanya kosong, 8 tabel belum ada karena modul/schema berbeda. Termasuk stock move, picking, quant, SO, PO, MO, account move, POS, planning, RO dan batch: nol. `stock_quant` nonzero/reserved nol dan opening move nol. `product_value` 5.047 baris semuanya terkait product, tanpa move/lot; 2.547 product, 955 BoM, 566 partner, dan 69 WIP Maximum Stock tetap tercatat. Ini bukan pemeriksaan setiap kemungkinan tabel transaksi seluruh addon; jangan menghapus product_value atau WIP Maximum Stock sebagai transaksi. Percobaan query awal berhenti pada tabel P3 yang belum ada, kemudian diulang dengan deteksi tabel dan berhasil tanpa mutasi.
+
+Full tree core production `/opt/odoo/odoo` dan staging `/opt/odoo-uat02/odoo` identik byte-for-byte 48.983 file, tree SHA256 `18333a593fa2151fc70a6276e7d176ddd278b385106acb4cc2a6afc84c47201f`, exclude .git/cache. Kedua venv openpyxl 3.1.2. Ini memperbaiki asumsi sebelumnya bahwa core production masih perlu disamakan. Perbandingan schema public berdasarkan `(table,column,udt_name,is_nullable)` menemukan 4 entri hanya production dan 287 hanya staging; sebagian merupakan kolom/tabel addon staging baru dan perubahan nullability (tiga field discount). Misalnya kolom surplus/P3 pada `stock_picking` dan tabel BD/P3/surplus belum ada di production. Schema kompatibel tidak dapat disimpulkan hanya dari inventory; validasi registry dan migrasi pada salinan terisolasi diperlukan.
+
+Keenam manifest staging memiliki versi sama persis dengan status installed production, dan dependency dalam `ir_module_module_dependency` identik antara database. Urutan WIP `ya_wip_management` → `ya_wip_planning` → `ya_wip_material_preview`; tiga lainnya bergantung pada capacity/workflow dan native yang tercatat installed. Source `ya_finished_packing_transfer` dan `ya_packing_store_delivery` berbeda pada teks origin yang menambahkan tanggal/slot; evaluasi kesesuaian workflow sebelum memilih untuk menyamakan. Tidak ada bukti restore enam source berfungsi pada production sampai registry diverifikasi pada salinan terisolasi.
+
+Design B production belum memiliki parameter `ya.design_b.enabled`; tabel fence ada dan kosong, closing/planning/batch/reservation nol. Guard production lama mengunci fence berdasarkan nama clone historis, sedangkan kandidat memakai parameter. Mengaktifkan parameter mengubah kebijakan dan jalur bisnis untuk production; uji kompatibilitas, peran, fence dan workflow pada salinan representatif sebelum implementasi. Jangan menganggap parameter absent sebagai izin mengaktifkannya.
+
+Artefak code-only untuk review tersedia lokal `/tmp/ya-production-candidate-1f2f71a.tar` SHA256 `b6c9a0660beddda74f578431243a721dbc740bbef91fcb9cb158477e185e391a`, dibuat dengan `git archive` commit `1f2f71a`, berisi 11 addon pada tabel kandidat dan recovery. Dua README WIP di archive adalah versi Git, berbeda dari staging; file kode dua addon tersebut sama. Tidak ada data database, filestore, credentials atau executable apply khusus. Archive ini kandidat review, belum diuji pada salinan production dan tidak boleh dianggap siap deploy. Simpan checksum, backup dan rencana restore sebelum apply nanti. Belum ada source/restart/DB production yang diubah.
+
+## Uji salinan production terisolasi · 18 Des 2026 WIB
+
+Owner mengizinkan uji salinan, tanpa deploy/restart production. `pg_dump -Fc` database production dilakukan saat service tetap berjalan (snapshot PostgreSQL konsisten); SHA256 `ace0ad1f8939f816c6f5a1e4c5a79065ccd25a3fce6964cd0314dcfab742251b`. Dump dan filestore dipulihkan/disalin pada `/tmp/ya-prod-rehearsal-3stz1mn3` ke PostgreSQL 16 terpisah, hanya Unix socket privat mode 0700, tanpa TCP listener. Database uji `prod_rehearsal`, data_dir dan addons terpisah; cron dan outgoing mail server dinonaktifkan pada salinan, Odoo --no-http, max cron 0. Salinan dihapus dan PostgreSQL privat dihentikan selesai uji. Production PID 326477 tetap, tanpa restart/deploy production. Dump online dan salinan filestore tidak diambil dalam maintenance terkoordinasi, sehingga uji ini bukan bukti backup konsisten siap restore untuk production.
+
+Percobaan pertama menggunakan custom-addons production ditambah kandidat sebelas addon tetapi melewatkan path OCA; exit code 0 walaupun log menunjukkan addon OCA tidak dimuat. Hasil itu INVALID dan database uji dibuat ulang dari dump asli. Percobaan kedua menggunakan seluruh `extra-addons` staging (termasuk OCA), core dan venv staging, cron/mail nonaktif, Design B 1 hanya pada clone; upgrade `ya_sale_production_capacity`, install `ya_kitchen_buffer,ya_production_menus,ya_packing_surplus`, `--skip-auto-install`. Exit 0 dan tidak ada pesan addon dilewati / load errors. Ini pengujian dengan **seluruh source staging**, lebih luas daripada archive 11 addon, termasuk dua bridge origin yang berbeda dari production; tidak membuktikan archive 11 addon sendirian cukup. Perlu susun dependency dan source snapshot exact untuk rehearsal lanjutan sebelum menganggap payload final.
+
+Registry Odoo clone memuat 120 modul; enam addon recovery terimpor dan model reporting/WIP, BD serta surplus tersedia. Design B aktif, form/menu kandidat tersedia, dan guard Publish P1 mock slot buka/tutup PASS (`CLONE_SIX_ADDONS_REGISTRY_P1_PASS`). Schema berhasil di-upgrade dan registry dimuat; warning not-null existing pada account.journal.reconcile_mode dan tiga purchase discount tetap ada. Ini bukan audit semua constraint/schema atau QA GUI/end-to-end. Perbandingan dengan database baseline kedua dari dump yang sama menemukan 19 tabel master cocok pada kolom asli selain write_date/write_uid, termasuk 2.547 produk, 955 BoM, 5.047 product_value, 69 WIP Maximum Stock. Stock move/quant/picking, SO, PO, MO, account move, POS, planning, RO, batch, BD, surplus dan fence tetap nol. Installed 120, tidak ada modul queued dalam query. Data konfigurasi cron/mail pada clone sengaja diubah untuk isolasi.
+
+Uji ini belum menjalankan preview surplus berbasis transaksi, concurrent fence, alur GUI atau restore source production pada runtime aslinya. Sebelum produksi, siapkan dan verifikasi payload exact dengan dependency OCA serta keputusan dua bridge berbeda, rehearsal rollback dan validasi acceptance, backup quiescent database+filestore+source, dan persetujuan apply owner. Jangan jalankan perintah produksi dari hasil rehearsal ini.
+
+## Rekonsiliasi arsip dan latihan rollback · 18 Des 2026 WIB
+
+Arsip 11 addon Git `1f2f71a`, SHA256 `b6c9a0660beddda74f578431243a721dbc740bbef91fcb9cb158477e185e391a`, diuji persis sebagai overlay prioritas pada salinan custom-addons production, dengan salinan OCA production lengkap serta core/venv staging yang sama checksum core production. Sebelas OCA installed: sembilan identik staging, `account_asset_management` dan `account_usability` masing-masing satu file berbeda; dipakai versi production dalam rehearsal. Bridge finished packing dan store delivery menggunakan versi production. Seluruh 11 addon arsip cocok staging kecuali README pada dua WIP. Database salinan dibuat pada PostgreSQL terpisah lewat socket privat, tanpa TCP, cron/email clone nonaktif. Dump production online SHA256 `1fce1e505385d5cfba661795f085ecb40763e35c3659296d5518dc6500f4187b`.
+
+Upgrade capacity dan install BD/menu/surplus dengan Design B di clone dan skip-auto-install berhasil tanpa pesan modul dilewati, 120 installed. Registry memuat enam addon recovery dan model, transaksi utama tetap nol. Rollback diuji dengan drop database clone lalu restore dump asli ke database clone baru, penghapusan overlay dan pemulihan filestore dari snapshot, cocok fingerprint 20 tabel pada seluruh kolom, termasuk ir_config_parameter dan ir_module_module; 117 installed, Design B absent, 523 file filestore cocok. Ini latihan restore pada PostgreSQL clone baru, bukan uji login pasca rollback atau mekanisme replace DB production; backup dump online + filestore copy tidak diklaim konsisten lintas waktu. Production PID 326477 tidak berubah saat akhir uji. GUI, fitur end-to-end dan concurrent fence belum diuji.
+
+Pembersihan `/tmp/ya-prod-reconcile-dc4z2amy` dan PostgreSQL privat pada socket folder tersebut belum terkonfirmasi: tiga percobaan SSH ke erp.yussyakmal.id:22 timeout setelah hasil uji diterima. File `/tmp/ya-candidate-1f2f71a-review.tar` juga mungkin masih ada. PostgreSQL privat tanpa TCP listener, direktori/socket mode 0700 milik odoo_staging; salinan mengandung data production. Saat SSH pulih, periksa host dan stop hanya PostgreSQL `pg_ctl -D /tmp/ya-prod-reconcile-dc4z2amy/pg -m fast -w stop`, kemudian hapus direktori tersebut dan arsip sementara; verifikasi PID production secara read-only. Tidak ada bukti penyebab timeout; status service production setelah timeout belum diketahui.
+
+## Cleanup dikonfirmasi setelah koneksi pulih
+
+Pada pemeriksaan ulang berikutnya, SSH ke erp-19632 berhasil. PostgreSQL uji pada `/tmp/ya-prod-reconcile-dc4z2amy/pg` dihentikan menggunakan pg_ctl, lalu direktori salinan dan `/tmp/ya-candidate-1f2f71a-review.tar` dihapus. Marker `CLONE_REMOVED`, service production `odoo` active, PID 326477 tetap, halaman login lokal port 8069 HTTP 200. Tidak ada deploy atau restart production. Catatan cleanup pending sebelumnya sudah terselesaikan.
