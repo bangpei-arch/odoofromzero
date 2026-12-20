@@ -3,7 +3,9 @@
 Pembaruan: 2026-Dec-20 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero, main.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.
 
-**20 Des 2026 WIB — checkpoint aktif DEV**. Source BT, Ready Stock tahap 1–5 dan checklist produksi berada di branch `uat03/packing-surplus-e4bc84f`. Baca [handover DEV dan bukti uji](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/CHECKPOINT_2026-12-20_DEV_BT_RSD_CHECKLIST.md) dan [master status branch aktif](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/MASTER_PROJECT_STATUS.md). Versi yang diaudit tersimpan di [commit 7fc8518](https://github.com/bangpei-arch/odoofromzero/commit/7fc85183dba61e7a828d5107c8a4e06049b25bb0). Target saat ini hanya `uat-03-data`. Main menyimpan penunjuk, belum memuat source fitur tersebut. Uji owner BT dan Ready Stock masih perlu dilengkapi.
+**Checkpoint aktif 20 Des 2026 WIB — staging uat-02**. Transport Buffer Tambahan, Ready Stock tahap 1–5 dan checklist produksi dari [source 7fc8518](https://github.com/bangpei-arch/odoofromzero/commit/7fc85183dba61e7a828d5107c8a4e06049b25bb0) selesai. Uji teknis dengan rollback lulus. Seluruh 99 tabel yang diperiksa kosong setelah restart. Owner mengonfirmasi login staging. Penerimaan seluruh alur GUI belum tercatat. Production belum diotorisasi.
+
+Baca [checkpoint transport dan pengujian staging](https://github.com/bangpei-arch/odoofromzero/blob/deb5fd49d4ea93e03876f3f65a0ce6df19a1d83a/doc/CHECKPOINT_2026-12-20_UAT02_BT_RSD_CHECKLIST.md) dan [master status branch aktif](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/MASTER_PROJECT_STATUS.md). Source dan bukti uji tetap di `uat03/packing-surplus-e4bc84f`. Main menyimpan penunjuk handover.
 
 **Riwayat 18 Des 2026 WIB — pemisahan environment**
 
