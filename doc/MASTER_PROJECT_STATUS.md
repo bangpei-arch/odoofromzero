@@ -1,6 +1,8 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 
-**Checkpoint aktif 20 Des 2026 WIB — DEV uat-03-data**. Baca [handover BT, Ready Stock dan checklist produksi](CHECKPOINT_2026-12-20_DEV_BT_RSD_CHECKLIST.md) beserta checkpoint fitur terkait. Audit 111 file cocok dengan DEV sebelum perapian satu baris kosong XML. Kesamaan tiga environment pada 19 Desember merupakan baseline sebelum perubahan ini.
+**Checkpoint aktif 20 Des 2026 WIB — staging uat-02**. Transport BT, Ready Stock dan checklist produksi dari 7fc8518 selesai. 128 modul, 111 file sesuai Git, uji rollback lulus, 99 tabel kosong, login HTTP 200. Owner mengonfirmasi login staging. Penerimaan seluruh alur GUI belum tercatat. Production belum diotorisasi. [Checkpoint staging](CHECKPOINT_2026-12-20_UAT02_BT_RSD_CHECKLIST.md).
+
+**Acuan source 20 Des 2026 WIB — DEV uat-03-data**. Baca [handover BT, Ready Stock dan checklist produksi](CHECKPOINT_2026-12-20_DEV_BT_RSD_CHECKLIST.md) beserta checkpoint fitur terkait. Audit 111 file cocok dengan DEV sebelum perapian satu baris kosong XML. Kesamaan tiga environment pada 19 Desember merupakan baseline sebelum perubahan ini.
 
 **20 Des 2026 WIB — Checklist Produksi**. DEV uat-03-data ya_mo_checklist 19.0.1.1.0. PDF dan Excel pembagian wadah, BUFF = PROD dikurangi toko dan SO. Uji lokal dan runtime lulus. Owner melaporkan unduhan manual berhasil. [Checkpoint checklist produksi](CHECKPOINT_2026-12-20_CHECKLIST_PRODUKSI_DEV.md).
 
