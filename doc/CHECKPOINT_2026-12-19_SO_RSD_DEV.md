@@ -1,0 +1,9 @@
+# Sales Ready Stock — 19 Des 2026 WIB
+
+Branch uat03/packing-surplus-e4bc84f, source lokal addons/ya_ready_stock belum commit. Terpasang hanya di erp-19632 / uat-03-data / odoo-uat03 port 8083. Backup DEV /root/dev-so-rsd.l6CJj5f3/dev.dump dan daftar TOC. Dasar CHECKPOINT_2026-12-19_T_RSD_DEV.md.
+
+Sales → Ready Stock, action 708 SO, 709 delivery, 710 pricelist. B2B, Shopee, Tokopedia menggunakan tiga pricelist IDR yang mengikuti harga jual produk selama belum ada aturan khusus. Filter harga default partner mengecualikan pricelist RSD. Akun dan nomor order wajib untuk marketplace, unik per perusahaan, channel dan akun. Pilih channel sebelum mengisi produk. SKU stok satuan dasar, reservasi penuh T_RSD wajib saat konfirmasi. Pengiriman satu langkah ke customer. SO tidak memakai flag YA capacity.
+
+DEV rollback dengan admin, SKU 12379. Harga uji 21000/21001/21002 sesuai channel, konfirmasi 3 pcs ketika kosong ditolak, persediaan sementara 10. DO assigned 3 per channel, B2B cancel mengembalikan stok bebas menjadi 10. Shopee 3 dan Tokopedia 3 menyisakan 4 bebas. DO Tokopedia Done, delivered 3. Jumlah MO dan reservasi produksi tetap. Setelah rollback 46 SO, 163 picking, 4751 move, 2113 quant, 115 MO, 52 reservasi produksi, stok bebas Tuna Pastry RSD 0.
+
+GUI browser membuka ketiga menu dan form baru, perubahan channel mengubah harga terkait. Uji odoo.tests.Form menemukan channel kembali B2B saat disimpan setelah mengisi produk. Diperbaiki dengan force_save, upgrade DEV dan tes ulang simpan Shopee sukses, harga dasar 20000. Duplikat akun dan referensi beda kapital ditolak. Stok uji 3, Shopee reservasi 2, Tokopedia minta 2 ditolak karena sisa 1. Rollback terverifikasi. HTTP 200 dan form baru dimuat ulang. Tes owner menunggu stok masuk dan pilihan harga. Belum ada promosi staging atau production.

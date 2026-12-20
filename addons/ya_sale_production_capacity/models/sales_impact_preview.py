@@ -83,6 +83,9 @@ class SaleOrderImpact(models.Model):
                               kitchen_bom_output=c["bom_output"],**common)
                     before=plan_so_first_only(confirmed_so_qty=prior,**args)
                     after=plan_so_first_only(confirmed_so_qty=prior+r["qty_required"],**args)
+                    from .bt_rules import apply_floor
+                    for item in (before, after):
+                        apply_floor(item, base.get("bt_floor", 0))
                     out0,out1=before["forecast_total_output"],after["forecast_total_output"]
                     extra0,extra1=before["theoretical_extra_not_automatically_allocated"],after["theoretical_extra_not_automatically_allocated"]
                     mo2_before,mo2_after=before["mo2_increment_due_to_so_only"],after["mo2_increment_due_to_so_only"]

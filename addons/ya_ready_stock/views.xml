@@ -1,0 +1,70 @@
+<odoo>
+  <data noupdate="1">
+    <record id="price_b2b" model="product.pricelist">
+      <field name="name">RSD · B2B</field><field name="rs_channel">b2b</field>
+      <field name="company_id" ref="base.main_company"/><field name="currency_id" ref="base.IDR"/>
+    </record>
+    <record id="price_shopee" model="product.pricelist">
+      <field name="name">RSD · Shopee</field><field name="rs_channel">shopee</field>
+      <field name="company_id" ref="base.main_company"/><field name="currency_id" ref="base.IDR"/>
+    </record>
+    <record id="price_tokopedia" model="product.pricelist">
+      <field name="name">RSD · Tokopedia</field><field name="rs_channel">tokopedia</field>
+      <field name="company_id" ref="base.main_company"/><field name="currency_id" ref="base.IDR"/>
+    </record>
+  </data>
+  <record id="rs_form" model="ir.ui.view">
+    <field name="name">sale.order.ready.stock</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="priority">80</field>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='partner_id']" position="before">
+        <field name="rs_ready" invisible="1" force_save="1"/>
+        <field name="rs_channel" force_save="1" invisible="not rs_ready" required="rs_ready" readonly="state not in ('draft','sent') or order_line"/>
+      </xpath>
+      <xpath expr="//field[@name='payment_term_id']" position="after">
+        <field name="rs_stock" invisible="not rs_ready" options="{'no_open':True}"/>
+        <field name="rs_price" invisible="not rs_ready"/>
+        <field name="rs_account" invisible="not rs_ready or rs_channel == 'b2b'" required="rs_ready and rs_channel in ('shopee','tokopedia')" readonly="state not in ('draft','sent')"/>
+        <field name="rs_reference" invisible="not rs_ready" required="rs_ready and rs_channel in ('shopee','tokopedia')" readonly="state not in ('draft','sent')"/>
+      </xpath>
+      <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="before">
+        <field name="rs_free" column_invisible="not parent.rs_ready" readonly="1" decoration-danger="rs_free &lt; product_uom_qty and parent.state in ('draft','sent')"/>
+      </xpath>
+      <xpath expr="//field[@name='order_line']" position="attributes">
+        <attribute name="readonly" add="(rs_ready and state not in ('draft','sent'))" separator=" or "/>
+      </xpath>
+    </field>
+  </record>
+  <record id="rs_list" model="ir.ui.view">
+    <field name="name">sale.order.ready.stock.list</field><field name="model">sale.order</field>
+    <field name="arch" type="xml">
+      <list default_order="id desc">
+        <field name="name"/><field name="date_order"/><field name="rs_channel"/><field name="partner_id"/>
+        <field name="rs_account"/><field name="rs_reference"/><field name="rs_price"/>
+        <field name="currency_id" column_invisible="True"/><field name="amount_total"/><field name="state" widget="badge"/>
+      </list>
+    </field>
+  </record>
+  <record id="orders" model="ir.actions.act_window">
+    <field name="name">Sales Order Ready Stock</field><field name="res_model">sale.order</field>
+    <field name="view_mode">list,form</field><field name="view_id" ref="rs_list"/>
+    <field name="domain">[('rs_ready','=',True)]</field>
+    <field name="context">{'default_rs_ready':True,'default_rs_channel':'b2b','default_ya_is_capacity_so':False}</field>
+  </record>
+  <record id="deliveries" model="ir.actions.act_window">
+    <field name="name">Delivery Order Ready Stock</field><field name="res_model">stock.picking</field>
+    <field name="view_mode">list,form</field><field name="context">{'create':False}</field>
+    <field name="domain">[('sale_id.rs_ready','=',True),('picking_type_code','=','outgoing')]</field>
+  </record>
+  <record id="prices" model="ir.actions.act_window">
+    <field name="name">Pricelist Ready Stock</field><field name="res_model">product.pricelist</field>
+    <field name="view_mode">list,form</field><field name="context">{'create':False}</field>
+    <field name="domain">[('rs_channel','!=',False)]</field>
+  </record>
+  <menuitem id="root" name="Ready Stock" parent="sale.sale_menu_root" sequence="15" groups="sales_team.group_sale_salesman"/>
+  <menuitem id="orders_menu" parent="root" action="orders" sequence="10"/>
+  <menuitem id="delivery_menu" parent="root" action="deliveries" sequence="20" groups="stock.group_stock_user"/>
+  <menuitem id="price_menu" parent="root" action="prices" sequence="30" groups="sales_team.group_sale_manager"/>
+</odoo>

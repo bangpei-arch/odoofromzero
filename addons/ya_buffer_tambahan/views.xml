@@ -1,0 +1,39 @@
+<odoo>
+  <record id="bt_company" model="ir.rule">
+    <field name="name">BT per perusahaan</field><field name="model_id" ref="model_ya_buffer_tambahan"/>
+    <field name="domain_force">[('planning_id.workcenter_id.company_id','in',company_ids)]</field>
+  </record>
+  <record id="bt_line_company" model="ir.rule">
+    <field name="name">Produk BT per perusahaan</field><field name="model_id" ref="model_ya_buffer_tambahan_line"/>
+    <field name="domain_force">[('doc_id.planning_id.workcenter_id.company_id','in',company_ids)]</field>
+  </record>
+  <record id="bt_list" model="ir.ui.view">
+    <field name="name">Buffer Tambahan</field><field name="model">ya.buffer.tambahan</field>
+    <field name="arch" type="xml"><list duplicate="false"><field name="planning_id"/><field name="delivery_date"/><field name="slot"/><field name="workcenter_id"/><field name="stage"/><field name="state"/></list></field>
+  </record>
+  <record id="bt_form" model="ir.ui.view">
+    <field name="name">Buffer Tambahan</field><field name="model">ya.buffer.tambahan</field>
+    <field name="arch" type="xml">
+      <form duplicate="false">
+        <header>
+          <button name="action_preview" string="Simulasi Dampak Produksi" type="object" class="btn-primary" invisible="state != 'draft'"/>
+          <button name="action_confirm" string="Konfirmasi BT" type="object" invisible="state != 'draft' or not signature" confirm="Masukkan tambahan produksi ini ke tahap tujuan?"/>
+          <button name="action_review_p3" string="Tinjau P3" type="object" invisible="state != 'confirmed' or stage != 'p3'"/>
+          <field name="state" widget="statusbar"/>
+        </header>
+        <sheet><group>
+          <field name="planning_id" domain="[('state','=','published')]" options="{'no_create':True}" readonly="id != False"/>
+          <field name="delivery_date"/><field name="slot"/><field name="workcenter_id"/>
+          <field name="stage" string="Tahap tujuan"/><field name="signature" invisible="1"/>
+        </group>
+        <field name="lines" readonly="state != 'draft'"><list editable="bottom"><field name="product_id" options="{'no_create':True}"/><field name="uom_id"/><field name="qty"/></list></field>
+        <group invisible="not display_result"><field name="display_result" string="Proyeksi sebelum → sesudah"/></group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="bt_action" model="ir.actions.act_window">
+    <field name="name">Buffer Tambahan</field><field name="res_model">ya.buffer.tambahan</field><field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="bt_menu" name="Buffer Tambahan" parent="ya_workflow_navigation.menu_ya_before_production" action="bt_action" sequence="33" groups="ya_store_ro.group_ya_packing_admin"/>
+</odoo>

@@ -11,7 +11,7 @@ from odoo.addons.ya_store_ro.models.packing_lock import design_b_enabled
 from .pp1_native_sources import require, whole
 from .mo2_owner_so_first_rules import plan_so_first_only
 
-def read_pp2_forecast(batch, *, sales_preview=False, p3_final=None):
+def read_pp2_forecast(batch, *, sales_preview=False, p3_final=None, extra_products=()):
     batch.ensure_one()
     env = batch.env
     require(design_b_enabled(env), "Wrong database")
@@ -72,8 +72,9 @@ def read_pp2_forecast(batch, *, sales_preview=False, p3_final=None):
         mo1[pid] = line
     require(set(mo1)=={pid for pid,r in old.items() if r["forecast_mo1_qty"]>0},
             "MO1 lines differ from frozen PP1")
+    bt = env["ya.buffer.tambahan"]._commitments(batch) if "ya.buffer.tambahan" in env else {}
     result = []
-    for pid in sorted(set(old)|set(so)):
+    for pid in sorted(set(old)|set(so)|set(bt)|set(extra_products)):
         require(len(routes[pid])==1, "Missing/ambiguous Published route")
         line = routes[pid][0]
         product = line.product_id
@@ -126,6 +127,9 @@ def read_pp2_forecast(batch, *, sales_preview=False, p3_final=None):
             existing_mo2_output=0,published_max=maximum,kitchen_bom_output=output,
             original_ro_package_qty=baseline["original_ro_package_qty"] if baseline else 0,
             original_ro_store_qty=baseline["original_ro_store_qty"] if baseline else 0)
+        if pid in bt and not p3_final:
+            from .bt_rules import apply_floor
+            apply_floor(calculation, bt[pid]["p2"])
         result.append(dict(product_id=pid,sku=product.default_code,planning_line_id=line.id,
                            bom_id=bom.id, kitchen_route=route, kitchen_bom_components=components,
                            early_so_qty=early[pid],late_so_qty=so[pid]-early[pid],

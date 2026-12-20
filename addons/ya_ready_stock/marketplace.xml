@@ -1,0 +1,112 @@
+<odoo>
+  <record id="rule_rs_wallet" model="ir.rule">
+    <field name="name">Company RS wallet</field><field name="model_id" ref="model_ya_rs_wallet"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="rule_rs_operation" model="ir.rule">
+    <field name="name">Company RS operation</field><field name="model_id" ref="model_ya_rs_operation"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="rule_rs_fee" model="ir.rule">
+    <field name="name">Company RS fee</field><field name="model_id" ref="model_ya_rs_fee"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="wallet_list" model="ir.ui.view">
+    <field name="name">Saldo marketplace</field><field name="model">ya.rs.wallet</field>
+    <field name="arch" type="xml"><list><field name="channel"/><field name="name"/><field name="balance"/><field name="pending"/></list></field>
+  </record>
+  <record id="wallet_form" model="ir.ui.view">
+    <field name="name">Akun marketplace</field><field name="model">ya.rs.wallet</field>
+    <field name="arch" type="xml"><form><sheet>
+      <group><field name="channel" readonly="id"/><field name="name" readonly="id" placeholder="Sama dengan Akun marketplace di SO"/>
+      <field name="balance"/><field name="pending"/></group>
+      <field name="operation_ids" readonly="1"/>
+    </sheet></form></field>
+  </record>
+  <record id="operation_list" model="ir.ui.view">
+    <field name="name">Riwayat marketplace</field><field name="model">ya.rs.operation</field>
+    <field name="arch" type="xml"><list><field name="date"/><field name="wallet_id"/><field name="kind"/><field name="reference"/><field name="amount"/><field name="state" widget="badge"/><field name="move_id"/></list></field>
+  </record>
+  <record id="operation_form" model="ir.ui.view">
+    <field name="name">Settlement dan pencairan</field><field name="model">ya.rs.operation</field>
+    <field name="arch" type="xml">
+      <form duplicate="0">
+        <header>
+          <button name="action_post" string="Posting Settlement" type="object" class="btn-primary" invisible="state != 'draft' or kind != 'settle'" confirm="Posting jurnal dan lunasi invoice terpilih?"/>
+          <button name="action_post" string="Catat Pencairan" type="object" class="btn-primary" invisible="state != 'draft' or kind != 'pay'" confirm="Catat dana dalam perjalanan ke bank?"/>
+          <button name="action_match" string="Rekonsiliasi Bank" type="object" class="btn-primary" invisible="state != 'pending'" confirm="Sudah periksa referensi dan nominal mutasi bank?"/>
+          <field name="state" widget="statusbar" statusbar_visible="draft,posted" invisible="kind != 'settle'"/>
+          <field name="state" widget="statusbar" statusbar_visible="draft,pending,matched" invisible="kind != 'pay'"/>
+        </header>
+        <sheet>
+          <group><group>
+            <field name="kind" readonly="1"/><field name="wallet_id" readonly="state != 'draft'" options="{'no_quick_create':True}"/>
+            <field name="channel" invisible="1"/><field name="balance"/>
+            <field name="reference" readonly="state != 'draft'"/>
+          </group><group>
+            <field name="date" readonly="state != 'draft'"/>
+            <field name="journal_id" domain="[('type','=','bank')]" invisible="kind != 'pay'" required="kind == 'pay'" readonly="state != 'draft'" options="{'no_create':True}"/>
+            <field name="amount" readonly="state != 'draft'"/>
+            <field name="move_id" invisible="not move_id"/>
+            <field name="bank_id" invisible="state not in ('pending','matched')" readonly="state != 'pending'" options="{'no_create':True}" domain="[('journal_id','=',journal_id),('amount','=',amount),('date','&gt;=',date),('is_reconciled','=',False)]"/>
+          </group></group>
+          <div invisible="kind != 'settle'">
+            <separator string="Invoice penuh setelah pengiriman"/>
+            <field name="invoice_ids" readonly="state != 'draft' or not wallet_id" domain="[('state','=','posted'),('move_type','=','out_invoice'),('payment_state','in',['not_paid','partial']),('invoice_line_ids.sale_line_ids.order_id.rs_channel','=',channel)]">
+              <list create="0" edit="0"><field name="name"/><field name="invoice_origin"/><field name="partner_id"/><field name="amount_total"/><field name="amount_residual"/></list>
+            </field>
+            <separator string="Potongan sesuai laporan marketplace"/>
+            <field name="fee_ids" readonly="state != 'draft'"><list editable="bottom">
+              <field name="name" placeholder="Admin, komisi, promo, ongkir"/>
+              <field name="account_id" domain="[('account_type','in',['expense','expense_direct_cost'])]" options="{'no_create':True}"/><field name="amount"/>
+            </list></field>
+            <group><field name="gross"/><field name="fees"/><field name="net"/></group>
+          </div>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="rs_wallet" model="ir.actions.act_window">
+    <field name="name">Saldo Marketplace</field><field name="res_model">ya.rs.wallet</field><field name="view_mode">list,form</field>
+
+  </record>
+  <menuitem id="rs_wallet_menu" parent="root" action="rs_wallet" sequence="60" groups="account.group_account_manager"/>
+  <record id="rs_settle" model="ir.actions.act_window">
+    <field name="name">Settlement Marketplace</field><field name="res_model">ya.rs.operation</field><field name="view_mode">list,form</field>
+    <field name="domain">[('kind','=','settle')]</field><field name="context">{'default_kind':'settle'}</field>
+  </record>
+  <menuitem id="rs_settle_menu" parent="root" action="rs_settle" sequence="61" groups="account.group_account_manager"/>
+  <record id="rs_pay" model="ir.actions.act_window">
+    <field name="name">Pencairan Marketplace</field><field name="res_model">ya.rs.operation</field><field name="view_mode">list,form</field>
+    <field name="domain">[('kind','=','pay')]</field><field name="context">{'default_kind':'pay'}</field>
+  </record>
+  <menuitem id="rs_pay_menu" parent="root" action="rs_pay" sequence="62" groups="account.group_account_manager"/>
+  <record id="rs_bank_list" model="ir.ui.view">
+    <field name="name">Mutasi masuk marketplace</field><field name="model">account.bank.statement.line</field>
+    <field name="priority">999</field>
+    <field name="arch" type="xml"><list delete="0" edit="0">
+      <field name="date"/><field name="journal_id"/><field name="payment_ref"/><field name="amount"/><field name="is_reconciled"/><field name="move_id"/>
+    </list></field>
+  </record>
+  <record id="rs_bank_form" model="ir.ui.view">
+    <field name="name">Catat mutasi masuk</field><field name="model">account.bank.statement.line</field>
+    <field name="priority">999</field>
+    <field name="arch" type="xml"><form delete="0" duplicate="0"><sheet>
+      <div class="alert alert-warning" role="alert" invisible="id">Simpan hanya jika dana sudah masuk dan mutasi belum diimpor. Simpan akan membuat jurnal bank.</div>
+      <group><field name="journal_id" readonly="id" required="1" domain="[('type','=','bank')]" options="{'no_create':True}"/>
+      <field name="date" readonly="id" required="1"/><field name="payment_ref" readonly="id" required="1" string="Referensi mutasi"/>
+      <field name="amount" readonly="id"/><field name="is_reconciled" readonly="1"/><field name="move_id" invisible="not id" readonly="1"/></group>
+    </sheet></form></field>
+  </record>
+  <record id="rs_bank" model="ir.actions.act_window">
+    <field name="name">Mutasi Bank</field><field name="res_model">account.bank.statement.line</field><field name="view_mode">list,form</field>
+    <field name="domain">[('journal_id.type','=','bank')]</field>
+  </record>
+  <record id="rs_bank_action_list" model="ir.actions.act_window.view">
+    <field name="sequence">1</field><field name="view_mode">list</field><field name="view_id" ref="rs_bank_list"/><field name="act_window_id" ref="rs_bank"/>
+  </record>
+  <record id="rs_bank_action_form" model="ir.actions.act_window.view">
+    <field name="sequence">2</field><field name="view_mode">form</field><field name="view_id" ref="rs_bank_form"/><field name="act_window_id" ref="rs_bank"/>
+  </record>
+  <menuitem id="rs_bank_menu" parent="root" action="rs_bank" sequence="63" groups="account.group_account_manager"/>
+</odoo>

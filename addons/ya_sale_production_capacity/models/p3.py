@@ -85,7 +85,7 @@ class P2(models.Model):
         return dict(frozen, sku_forecasts=list(sku.values()),
                     so_ledger_rows=frozen["so_ledger_rows"] + sorted(extras, key=lambda r:r["ledger_id"]))
 
-    def _p3_review(self, sales=False):
+    def _p3_review(self, sales=False, extra_products=()):
 
         self.ensure_one()
         batch = self.batch_id
@@ -108,7 +108,7 @@ class P2(models.Model):
                     or mo.bom_id != line.planning_line_id._capacity_bom()):
                 raise UserError("Periksa MO2 sebelum melanjutkan P3.")
         try:
-            facts = read_pp2_forecast(batch, sales_preview=sales, p3_final=self)
+            facts = read_pp2_forecast(batch, sales_preview=sales, p3_final=self, extra_products=extra_products)
         except ValueError as exc:
             raise UserError(str(exc)) from exc
         ledger = {r["ledger_id"]: r for r in facts["so_ledger_rows"]}
@@ -119,6 +119,9 @@ class P2(models.Model):
         for row in self.env["ya.sale.capacity.reservation"].sudo().browse(sorted(ledger)):
             row.order_id._ya_verified_confirmed_demand()
             committed[row.product_id.id] += row.p3_increment
+        if "ya.buffer.tambahan" in self.env:
+            for pid, amounts in self.env["ya.buffer.tambahan"]._commitments(batch).items():
+                committed[pid] += amounts["p3"]
         facts["late_ids"] = sorted(ledger)
         facts["pp2_digest"] = self.ya_pp2_design_b_snapshot["digest"]
         prior = {r["product_id"]: r for r in old["sku_forecasts"]}
@@ -174,7 +177,7 @@ class Reservation(models.Model):
         final, facts = self._review_slot()
         lines = ["%s / %s • Semua SO tambahan di slot ini" % (format_ymondd(self.delivery_date), self.slot)]
         for r in facts["sku_forecasts"]:
-            if r["late_p3_qty"]:
+            if r["late_p3_qty"] or r["mo3_qty"]:
                 product = self.env["product.product"].browse(r["product_id"])
                 lines.append("%s\nSO tambahan %s • Total SO %s • Max %s\nMO1 %s + MO2 %s + MO3 %s • Resep %s\nKekurangan RO Paket %s • RO Toko %s" %
                              (product.display_name, r["late_p3_qty"], r["confirmed_so_qty"], r["published_max"],
@@ -196,11 +199,14 @@ class Review(models.TransientModel):
     digest = fields.Char(required=True, readonly=True)
     summary = fields.Text(readonly=True)
 
+    def _review_source(self):
+        return self.source_id._review_slot()
+
     def action_release(self):
         self.ensure_one()
         self.check_access("read")
         with self.env.cr.savepoint():
-            final, facts = self.source_id._review_slot()
+            final, facts = self._review_source()
             if self.digest != pp2_digest(facts):
                 raise UserError("Pesanan atau rencana berubah. Tinjau P3 kembali.")
             release = self.env["ya.p3.release"].sudo().with_context(_p3=TOKEN).create(

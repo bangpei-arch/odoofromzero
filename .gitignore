@@ -1,0 +1,7 @@
+# Local Python test artifacts
+__pycache__/
+*.pyc
+*.pyo
+
+# Owner's local migration notes
+referensi-lama.txt

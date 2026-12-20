@@ -1,6 +1,22 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 
-**19 Des 2026 WIB — baseline DEV, staging, production sama** — Owner meminta baseline disamakan tanpa mengerjakan scope lain. Database uat-03-data, uat-02, dan erp-yussyakmal-01 kini memiliki inventory dan versi modul terpasang yang identik: 126; verifikasi hash seluruh source 126 modul: tidak ada source hilang atau berbeda. Production diselaraskan dengan enam install (ya_mo_checklist dan lima Loyalty/POS) dan enam upgrade source existing; Design B tetap 1. Tabel transaksi diperiksa tetap kosong, tidak ada data DEV/UAT disalin. Production active PID 357611, HTTP 200; staging PID 336303 dan DEV PID 333886 tidak berubah. Backup offline tervalidasi di /root/ya-baseline-align-20261219072756/final-offline; rincian hash/batas bukti di checkpoint baseline (CHECKPOINT_2026-12-18_STAGING_BASELINE.md). Dokumen checkpoint masih lokal, belum commit/push.
+**Checkpoint aktif 20 Des 2026 WIB — DEV uat-03-data**. Baca [handover BT, Ready Stock dan checklist produksi](CHECKPOINT_2026-12-20_DEV_BT_RSD_CHECKLIST.md) beserta checkpoint fitur terkait. Audit 111 file cocok dengan DEV sebelum perapian satu baris kosong XML. Kesamaan tiga environment pada 19 Desember merupakan baseline sebelum perubahan ini.
+
+**20 Des 2026 WIB — Checklist Produksi**. DEV uat-03-data ya_mo_checklist 19.0.1.1.0. PDF dan Excel pembagian wadah, BUFF = PROD dikurangi toko dan SO. Uji lokal dan runtime lulus. Owner melaporkan unduhan manual berhasil. [Checkpoint checklist produksi](CHECKPOINT_2026-12-20_CHECKLIST_PRODUKSI_DEV.md).
+
+**20 Des 2026 WIB — T_RSD tahap 5**. DEV uat-03-data ya_ready_stock 19.0.1.3.0. Retur, pembatalan dan refund B2B, Shopee dan Tokopedia. Stok dan jurnal lulus uji rollback. Form siap tes owner. [Checkpoint retur](CHECKPOINT_2026-12-20_RSD_RETUR_DEV.md).
+
+**20 Des 2026 WIB — T_RSD tahap 4**. DEV uat-03-data ya_ready_stock 19.0.1.2.0. Settlement Shopee dan Tokopedia, pencairan dan rekonsiliasi bank lulus simulasi rollback. Empat form dibuka. Menunggu tes GUI owner dan review akun. [Checkpoint marketplace](CHECKPOINT_2026-12-20_RSD_MARKETPLACE_DEV.md).
+
+**19 Des 2026 WIB — T_RSD tahap 3 B2B**. ya_ready_stock 19.0.1.1.0 di DEV uat-03-data. DP, invoice final, monitoring per termin, pelunasan, HPP dan simulasi rekonsiliasi bank lulus uji rollback. GUI dua menu dan wizard DP diperiksa. Menunggu uji owner. [Checkpoint B2B](CHECKPOINT_2026-12-19_RSD_B2B_DEV.md).
+
+**19 Des 2026 WIB — READY STOCK DAHLIA tahap 2**. ya_ready_stock 19.0.1.0.0 terpasang di DEV uat-03-data. GUI Sales → Ready Stock, tiga channel, pricelist, reservasi dan DO diuji. Stok RSD kosong setelah rollback. Menunggu tes owner. [Checkpoint SO RSD](CHECKPOINT_2026-12-19_SO_RSD_DEV.md).
+
+**19 Des 2026 WIB — READY STOCK DAHLIA tahap 1**. Gudang T_RSD aktif khusus DEV uat-03-data. RO, alokasi reguler dan surplus hingga receipt lulus uji rollback. Pilihan gudang terverifikasi di GUI. [Bukti dan batas uji](CHECKPOINT_2026-12-19_T_RSD_DEV.md).
+
+**Buffer Tambahan — DEV**. Modul terpasang dan owner melihat form. Simulasi lokal lulus. Konfirmasi dan penerbitan MO2/MO3 oleh owner masih perlu dibuktikan. [Checkpoint BT](CHECKPOINT_BUFFER_TAMBAHAN_DEV.md).
+
+**Riwayat 19 Des 2026 WIB — baseline DEV, staging, production sama** — Owner meminta baseline disamakan tanpa mengerjakan scope lain. Database uat-03-data, uat-02, dan erp-yussyakmal-01 kini memiliki inventory dan versi modul terpasang yang identik: 126; verifikasi hash seluruh source 126 modul: tidak ada source hilang atau berbeda. Production diselaraskan dengan enam install (ya_mo_checklist dan lima Loyalty/POS) dan enam upgrade source existing; Design B tetap 1. Tabel transaksi diperiksa tetap kosong, tidak ada data DEV/UAT disalin. Production active PID 357611, HTTP 200; staging PID 336303 dan DEV PID 333886 tidak berubah. Backup offline tervalidasi di /root/ya-baseline-align-20261219072756/final-offline; rincian hash/batas bukti di checkpoint baseline (CHECKPOINT_2026-12-18_STAGING_BASELINE.md). Checkpoint baseline tercatat di 7b6b461.
 
 **Riwayat 17 Des 2026 WIB · branch UAT-03** — [Packing Surplus](CHECKPOINT_2026-12-17_UAT03_PACKING_SURPLUS.md) terpasang pada erp-19632 / uat-03-data dengan 157a0ba. Sinkronisasi 5b127ad PASS untuk 25 addon YA terhadap snapshot DEV dengan tujuh pengaman database UAT. Registry, simulasi P1 dan halaman login 8083 lulus. Publish melalui GUI belum diuji setelah sinkronisasi. Preview tertahan pada saldo lintas jadwal #2361. Lanjut audit baca-saja tanpa instalasi ulang. Status historis main di bawah tetap dipertahankan.
 

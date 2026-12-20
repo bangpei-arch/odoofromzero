@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_rs_wallet,rs.wallet,model_ya_rs_wallet,account.group_account_manager,1,1,1,1
+access_rs_operation,rs.operation,model_ya_rs_operation,account.group_account_manager,1,1,1,1
+access_rs_fee,rs.fee,model_ya_rs_fee,account.group_account_manager,1,1,1,1
+access_rs_return,rs.return,model_ya_rs_return,account.group_account_manager,1,1,1,1
