@@ -42,7 +42,7 @@
               <field name="date"/><field name="reference"/><field name="amount"/>
               <field name="payment_id"/><field name="move_id"/><field name="payment_state"/>
               <field name="cancelled_by" optional="hide"/>
-              <button name="action_cancel_receipt" type="object" string="Batalkan Pembayaran" invisible="payment_state != 'in_process'" confirm="Batalkan pembayaran manual DEV yang belum cocok dengan bank? Sisa faktur akan terbuka kembali."/>
+              <button name="action_cancel_receipt" type="object" string="Batalkan Pembayaran" invisible="payment_state != 'in_process'" confirm="Batalkan pembayaran manual yang belum cocok dengan bank? Sisa faktur akan terbuka kembali."/>
             </list>
           </field>
           <div class="text-muted">Sisa mengikuti rekonsiliasi baris jurnal. Periksa mutasi bank secara terpisah.</div>
@@ -76,9 +76,9 @@
           <field name="journal_id" domain="[('type','in',['cash','bank'])]" options="{'no_create':True}"/>
           <field name="date"/><field name="amount"/><field name="reference"/>
         </group>
-        <div class="alert alert-info" role="alert">Gunakan nomor bukti unik untuk setiap cicilan. Pembayaran manual mencatat jurnal di DEV tanpa mengirim dana. Rekonsiliasi bank dilakukan terpisah.</div>
+        <div class="alert alert-info" role="alert">Gunakan nomor bukti unik untuk setiap cicilan. Pembayaran manual mencatat jurnal di database aktif tanpa mengirim dana. Rekonsiliasi bank dilakukan terpisah.</div>
         <footer>
-          <button name="action_apply" type="object" string="Catat Pembayaran" class="btn-primary" confirm="Posting pembayaran ini di DEV dan rekonsiliasi hanya faktur terpilih?"/>
+          <button name="action_apply" type="object" string="Catat Pembayaran" class="btn-primary" confirm="Posting pembayaran ini di database aktif dan rekonsiliasi hanya faktur terpilih?"/>
           <button special="cancel" string="Batal"/>
         </footer>
       </form>

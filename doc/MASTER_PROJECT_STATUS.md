@@ -1,6 +1,8 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 
-**Checkpoint aktif 21 Des 2026 WIB — DEV uat-03-data**. [Handover Picking List Sales Order dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_DEV_PICKING_SO_GO_LIVE.md). Source lokal kedua addon cocok dengan 32 file di DEV. Indeks mencakup 11 checkpoint fitur. Penerimaan GUI lengkap dan rekonsiliasi file final masih tertunda.
+**Checkpoint aktif 21 Des 2026 WIB — kandidat lokal**. [Transport Picking List SO dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_KANDIDAT_PICKING_GO_LIVE.md). Satu kandidat untuk DEV dan staging, 26 tes lokal lulus. Belum ada preflight server untuk kandidat ini atau deploy. Lanjut verifikasi DEV sebelum instalasi staging.
+
+**Baseline terakhir 21 Des 2026 WIB — DEV uat-03-data**. [Handover Picking List Sales Order dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_DEV_PICKING_SO_GO_LIVE.md). Source lokal kedua addon cocok dengan 32 file di DEV. Indeks mencakup 11 checkpoint fitur. Penerimaan GUI lengkap dan rekonsiliasi file final masih tertunda.
 
 **Tahap fungsi terbaru 21 Des 2026 WIB — DEV uat-03-data**. [Rekonsiliasi akhir dan checklist go live](CHECKPOINT_2026-12-21_REKONSILIASI_AKHIR_DEV.md) 19.0.1.9.0. Perbandingan Excel, jurnal awal dan buku, deteksi duplikat, checklist dan ekspor lulus uji DEV. Belum ada neraca final aktif. Satu POS terbuka. Menunggu tes GUI owner.
 

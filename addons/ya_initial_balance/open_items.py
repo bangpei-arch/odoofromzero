@@ -25,7 +25,7 @@ class Demo(models.TransientModel):
         try:
             now = datetime.combine(fields.Date.context_today(self),datetime.min.time())
             partner = self.env.user.partner_id
-            for i, value in enumerate((self.env.company.name,now-timedelta(minutes=1),now,'Demo DEV'),5):
+            for i, value in enumerate((self.env.company.name,now-timedelta(minutes=1),now,'Demo Uji'),5):
                 wb['Mulai'].cell(i,3).value = value
             for i, (code,group,dr,cr) in enumerate([
                     ('1120010','Piutang',450000,0),('2110010','Utang',0,350000),

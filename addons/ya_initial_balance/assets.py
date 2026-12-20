@@ -1,4 +1,4 @@
-"""DEV opening assets. OCA initial lines never generate historical expenses."""
+"""Opening assets. OCA initial lines never generate historical expenses."""
 import base64
 from calendar import monthrange
 from copy import copy
@@ -65,7 +65,7 @@ class AssetDemo(models.TransientModel):
                 today = fields.Date.context_today(self)
                 first = today.replace(day=1)-timedelta(days=1)
                 cutoff = first.replace(day=1)-timedelta(days=1)
-                for i,v in enumerate([self.env.company.name,cutoff,cutoff+timedelta(days=1),'Demo aset DEV'],5):
+                for i,v in enumerate([self.env.company.name,cutoff,cutoff+timedelta(days=1),'Demo aset Uji'],5):
                     wb['Mulai'].cell(i,3).value = v
                 wb['Mulai']['C5'].data_type = 's'
                 for i,(code,group,dr,cr) in enumerate([

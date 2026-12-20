@@ -24,7 +24,7 @@
         <header>
           <button name="action_match" type="object" string="Cocokkan" class="btn-primary" invisible="state!='open'"/>
           <field name="demo" invisible="1"/>
-          <button name="action_test_statement" string="Uji Mutasi Sementara" type="object" invisible="not demo or state!='open'" confirm="Coba rekonsiliasi dan pembatalan dengan mutasi sementara di DEV? Saldo dan status akan kembali seperti semula."/>
+          <button name="action_test_statement" string="Uji Mutasi Sementara" type="object" invisible="not demo or state!='open'" confirm="Coba rekonsiliasi dan pembatalan dengan mutasi sementara di database aktif? Saldo dan status akan kembali seperti semula."/>
           <button name="action_unmatch" type="object" string="Batalkan Pencocokan" invisible="not checked_by or state=='reversed'" confirm="Batalkan pencocokan baris ini? Untuk dana tertunda, mutasi bank akan kembali ke akun suspense."/>
           <field name="state" widget="statusbar" statusbar_visible="open,matched,reversed"/>
         </header>
@@ -56,7 +56,7 @@
           <field name="bank_id" invisible="not pending" required="pending" domain="[('journal_id','=',journal_id),('is_reconciled','=',False)]" options="{'no_create':True,'no_open':True}"/>
         </group>
         <footer>
-          <button name="action_confirm" type="object" string="Konfirmasi Pencocokan" class="btn-primary" confirm="Cocokkan dengan bukti terpilih? Mutasi untuk dana tertunda akan direkonsiliasi di DEV."/>
+          <button name="action_confirm" type="object" string="Konfirmasi Pencocokan" class="btn-primary" confirm="Cocokkan dengan bukti terpilih? Mutasi untuk dana tertunda akan direkonsiliasi di database aktif."/>
           <button special="cancel" string="Batal"/>
         </footer>
       </form>

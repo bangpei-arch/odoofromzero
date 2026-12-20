@@ -34,7 +34,7 @@ class MarketDemo(models.TransientModel):
         try:
             today = fields.Date.context_today(self)
             cutoff = today-timedelta(days=1)
-            for i,v in enumerate([self.env.company.name,cutoff,today,'Demo Marketplace DEV'],5):
+            for i,v in enumerate([self.env.company.name,cutoff,today,'Demo Marketplace Uji'],5):
                 wb['Mulai'].cell(i,3).value=v
             wb['Mulai']['C5'].data_type='s'
             def fill(sheet,i,values):
@@ -43,8 +43,8 @@ class MarketDemo(models.TransientModel):
             fill('Neraca',2,['1120090','1120090','Dompet','Marketplace',500000,0])
             fill('Neraca',3,['31510010','31510010','Contoh lawan','Lainnya',0,500000])
             for i,(platform,amount) in enumerate([('Shopee',300000),('Tokopedia',200000)],2):
-                fill('Marketplace',i,[platform,'Dahlia DEV','DEMO-'+platform,'Di dompet',
-                                      cutoff,'1120090',amount,'Laporan DEV '+platform])
+                fill('Marketplace',i,[platform,'Dahlia Demo','DEMO-'+platform,'Di dompet',
+                                      cutoff,'1120090',amount,'Laporan uji '+platform])
             wb.save(out)
         finally:
             wb.close()

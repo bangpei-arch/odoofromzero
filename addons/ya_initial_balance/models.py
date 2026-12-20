@@ -10,13 +10,15 @@ from psycopg2.errors import UniqueViolation
 from odoo import api, fields, models
 from odoo.exceptions import UserError, AccessError
 
+from . import check_database
 from .reader import TEMPLATE, parse, check, day, docs_only
 
 
 def guard(obj):
     obj.ensure_one()
-    if obj.env.cr.dbname != 'uat-03-data' or not obj.env.user.has_group('account.group_account_manager'):
-        raise AccessError('Simulasi hanya tersedia untuk Accounting Manager di DEV.')
+    check_database(obj.env)
+    if not obj.env.user.has_group('account.group_account_manager'):
+        raise AccessError('Simulasi hanya tersedia untuk Accounting Manager di DEV atau staging.')
     obj.check_access('read')
     if obj.env.company.currency_id.name != 'IDR':
         raise UserError('Simulasi ini khusus IDR.')

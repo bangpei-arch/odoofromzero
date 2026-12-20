@@ -62,7 +62,7 @@
         </group>
         <div class="alert alert-info" role="alert">Periksa kesesuaian pesanan dengan faktur. Gunakan nomor bukti unik untuk tiap pemakaian. Tidak ada mutasi kas atau bank.</div>
         <footer>
-          <button name="action_apply" type="object" string="Terapkan DP" class="btn-primary" confirm="Posting jurnal pemakaian DP di DEV dan kurangi sisa tagihan terpilih?"/>
+          <button name="action_apply" type="object" string="Terapkan DP" class="btn-primary" confirm="Posting jurnal pemakaian DP di database aktif dan kurangi sisa tagihan terpilih?"/>
           <button special="cancel" string="Batal"/>
         </footer>
       </form>

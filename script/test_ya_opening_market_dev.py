@@ -1,7 +1,13 @@
-"""Run only via Odoo shell with a clean DEV cursor. All fixture writes are rolled back."""
+"""Isolated DEV or staging Odoo shell only. Roll back all fixtures."""
 import socket
-if socket.gethostname() != 'erp-19632' or env.cr.dbname != 'uat-03-data':
- raise RuntimeError('DEV only')
+from odoo.addons.ya_initial_balance import check_database
+if not __debug__ or socket.gethostname().split('.')[0] != 'erp-19632':
+ raise RuntimeError('Expected erp-19632 with Python assertions enabled')
+check_database(env)
+staging = env.cr.dbname == 'uat-02'
+if staging and any(env[m].search_count([],limit=1) for m in (
+ 'account.move','stock.move','stock.quant','sale.order','purchase.order','mrp.production','pos.session','ya.opening.run')):
+ raise RuntimeError('Expected empty staging before rollback test')
 from odoo.exceptions import UserError
 from odoo.tests import Form
 
@@ -39,6 +45,10 @@ def check_gl(move,values):
 before=snapshot()
 print('INIT',before)
 try:
+ tuna=env['product.product'].search([('default_code','=','12379')]).ensure_one()
+ if staging:
+  wh=env['stock.warehouse'].search([('company_id','=',env.company.id),('code','=','T_RSD')]).ensure_one()
+  env['stock.quant']._update_available_quantity(tuna,wh.lot_stock_id,5)
  menu=env.ref('ya_initial_balance.market_menu').with_user(u)
  print(menu.complete_name,menu.id in menu._visible_menu_ids(False),menu.action.id)
  assert menu.id in menu._visible_menu_ids(False)
@@ -101,9 +111,9 @@ try:
   from odoo import Command
   with env.cr.savepoint() as sp:
    dup=env['sale.order'].with_user(u).create(dict(
-     partner_id=env['sale.order'].browse(295).partner_id.id,rs_ready=True,rs_channel=wallet.channel,
+     partner_id=u.partner_id.id,rs_ready=True,rs_channel=wallet.channel,
      rs_account=wallet.name,rs_reference=row.reference.lower(),ya_is_capacity_so=False,
-     order_line=[Command.create(dict(product_id=2361,product_uom_qty=1,price_unit=20000))]))
+     order_line=[Command.create(dict(product_id=tuna.id,product_uom_qty=1,price_unit=20000))]))
    dup.action_confirm()
    dup.picking_ids.move_ids.picked=True
    dup.picking_ids.button_validate()
@@ -115,9 +125,9 @@ try:
    assert not repeated.move_id and old.amount_residual==old.amount_total
    sp.rollback()
   order=env['sale.order'].with_user(u).create(dict(
-    partner_id=env['sale.order'].browse(295).partner_id.id,rs_ready=True,rs_channel=wallet.channel,
+    partner_id=u.partner_id.id,rs_ready=True,rs_channel=wallet.channel,
     rs_account=wallet.name,rs_reference='TEST-NEW-'+wallet.channel,ya_is_capacity_so=False,
-    order_line=[Command.create(dict(product_id=2361,product_uom_qty=1,price_unit=20000))]))
+    order_line=[Command.create(dict(product_id=tuna.id,product_uom_qty=1,price_unit=20000))]))
   order.action_confirm()
   order.picking_ids.move_ids.picked=True
   order.picking_ids.button_validate()

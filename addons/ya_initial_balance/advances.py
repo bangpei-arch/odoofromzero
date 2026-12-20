@@ -30,7 +30,7 @@ class AdvanceDemo(models.TransientModel):
                     cell.value = value
                     if isinstance(value,str):
                         cell.data_type = 's'
-            for i,x in enumerate((self.env.company.name,today-timedelta(minutes=1),today,'Contoh DP DEV'),5):
+            for i,x in enumerate((self.env.company.name,today-timedelta(minutes=1),today,'Contoh DP Uji'),5):
                 wb['Mulai'].cell(i,3).value=x
                 if isinstance(x,str):
                     wb['Mulai'].cell(i,3).data_type='s'

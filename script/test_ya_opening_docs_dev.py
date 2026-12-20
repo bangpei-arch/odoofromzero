@@ -1,7 +1,13 @@
-"""Run only via Odoo shell with a clean DEV cursor. All fixture writes are rolled back."""
+"""Isolated DEV or staging Odoo shell only. Roll back all fixtures."""
 import socket
-if socket.gethostname() != 'erp-19632' or env.cr.dbname != 'uat-03-data':
- raise RuntimeError('DEV only')
+from odoo.addons.ya_initial_balance import check_database
+if not __debug__ or socket.gethostname().split('.')[0] != 'erp-19632':
+ raise RuntimeError('Expected erp-19632 with Python assertions enabled')
+check_database(env)
+staging = env.cr.dbname == 'uat-02'
+if staging and any(env[m].search_count([],limit=1) for m in (
+ 'account.move','stock.move','stock.quant','sale.order','purchase.order','mrp.production','pos.session','ya.opening.run')):
+ raise RuntimeError('Expected empty staging before rollback test')
 from odoo.exceptions import UserError
 from odoo.tests import Form
 
@@ -38,6 +44,10 @@ def gl():
 before=snapshot()
 print('INIT',before)
 try:
+ tuna=env['product.product'].search([('default_code','=','12379')]).ensure_one()
+ if staging:
+  wh=env['stock.warehouse'].search([('company_id','=',env.company.id),('code','=','T_RSD')]).ensure_one()
+  env['stock.quant']._update_available_quantity(tuna,wh.lot_stock_id,5)
  menu=env.ref('ya_initial_balance.continuation_menu').with_user(u)
  print(menu.complete_name,menu.id in menu._visible_menu_ids(False),menu.action.id)
  assert menu.id in menu._visible_menu_ids(False)
@@ -45,7 +55,7 @@ try:
  r=run(w)
  print('IMPORTED',r.status,r.continuation_ids.mapped('number'))
  assert r.status=='imported' and not r.move_id and len(r.continuation_ids)==5
- assert snapshot()[:4]==before[:4] and snapshot()[9:13]==before[9:13]
+ assert snapshot()[:3]==before[:3] and snapshot()[3]==before[3]+int(staging) and snapshot()[9:13]==before[9:13]
  reject(lambda:run(w))
  reject(r.action_post_opening)
  reject(r.action_post_stock)
@@ -94,7 +104,10 @@ try:
  reject(r.action_rollback_documents)
  gl()
  # Existing document must survive register rollback.
- src=env['sale.order'].with_user(u).browse(295)
+ from odoo import Command
+ src=env['sale.order'].with_user(u).create(dict(
+  partner_id=u.partner_id.id,rs_ready=True,rs_channel='b2b',ya_is_capacity_so=False,
+  order_line=[Command.create(dict(product_id=tuna.id,product_uom_qty=1,price_unit=20000))]))
  print('EXISTING',src.state,src.order_line.product_id.ids)
  wb=load_workbook(BytesIO(base64.b64decode(w.upload)))
  wb['Dokumen']['C2']='ID:'+str(src.partner_id.id)
@@ -106,12 +119,12 @@ try:
  a=link.action_link()
  L=env[a['res_model']].with_user(u).with_context(**a['context'])
  form=Form(L,view='ya_initial_balance.continuation_link')
- form.target='sale.order,295'
+ form.target=f'sale.order,{src.id}'
  form.save().action_apply()
- assert link.action_open_target()['res_id']==295
+ assert link.action_open_target()['res_id']==src.id
  reject(link.action_draft)
  link.action_detach()
- L.create(dict(target='sale.order,295')).action_apply()
+ L.create(dict(target=f'sale.order,{src.id}')).action_apply()
  state=src.state
  r2.action_rollback_documents()
  assert src.state==state
@@ -120,7 +133,7 @@ try:
  debt=M.browse(M.create({}).action_debt_demo()['res_id'])
  wb=load_workbook(BytesIO(base64.b64decode(debt.upload)))
  for i,v in enumerate(['SO','LEGACY','ID:'+str(u.partner_id.id),'12379','T_RSD','Customer',1,
-                       env['product.product'].browse(2361).uom_id.name,None,'S1','Terbuka','DEV-AR-1',
+                       tuna.uom_id.name,None,'S1','Terbuka','DEV-AR-1',
                        'Pelunasan','Finance'],1):
   wb['Dokumen'].cell(2,i).value=v
  out=BytesIO()

@@ -40,7 +40,7 @@ class Review(models.Model):
     check_ids=fields.One2many('ya.opening.check','run_id')
     final_report=fields.Html(compute='_compute_final')
     final_status=fields.Selection([('hold','Belum siap'),('manual','Menunggu checklist'),
-                                   ('ready','Kontrol lengkap di DEV')],compute='_compute_final',string='Kesiapan')
+                                   ('ready','Kontrol lengkap di lingkungan uji')],compute='_compute_final',string='Kesiapan')
     final_progress=fields.Char(compute='_compute_final',string='Checklist prapeluncuran')
 
     def _init_checks(self):
@@ -195,7 +195,7 @@ class Review(models.Model):
         if docs:
             issues.append(f'{docs} dokumen pada cut-off ini belum ditautkan.')
         if 'demo' in self.filename.casefold() or self.filename in ('example.xlsx','stock.xlsx'):
-            issues.append('Berkas contoh hanya untuk pengujian DEV.')
+            issues.append('Berkas contoh hanya untuk pengujian.')
         checks=self.check_ids.filtered(lambda c:c.seq<19)
         complete=len(checks.filtered(lambda c:c.state in ('done','na') and c.pic and c.proof and c.checked_by))
         state='hold' if issues else 'ready' if complete==17 else 'manual'
@@ -245,7 +245,7 @@ class Review(models.Model):
         sheet('Kontrol',['Pemeriksaan','Hasil'],[
             ('Perusahaan',self.company_id.name),('Berkas',self.filename),('Cut-off',self.cutoff),
             ('Waktu UTC',fields.Datetime.now()),('Jurnal',self.move_id.name),
-            ('Kesiapan DEV',dict(self._fields['final_status'].selection)[state]),
+            ('Kesiapan '+self.env.cr.dbname,dict(self._fields['final_status'].selection)[state]),
             ('Prapeluncuran',f'{n} / 17'),('Konvensi','Debit dikurangi kredit, IDR. Selisih terhadap Excel.')]
             +[('Perlu ditinjau',issue) for issue in issues],[27,110])
         sheet('Rekonsiliasi',COLUMNS,rows,[18,24,21,21,21,21,21])

@@ -1,7 +1,13 @@
-"""Run only via Odoo shell with a clean DEV cursor. All fixture writes are rolled back."""
+"""Isolated DEV or staging Odoo shell only. Roll back all fixtures."""
 import socket
-if socket.gethostname() != 'erp-19632' or env.cr.dbname != 'uat-03-data':
- raise RuntimeError('DEV only')
+from odoo.addons.ya_initial_balance import check_database
+if not __debug__ or socket.gethostname().split('.')[0] != 'erp-19632':
+ raise RuntimeError('Expected erp-19632 with Python assertions enabled')
+check_database(env)
+staging = env.cr.dbname == 'uat-02'
+if staging and any(env[m].search_count([],limit=1) for m in (
+ 'account.move','stock.move','stock.quant','sale.order','purchase.order','mrp.production','pos.session','ya.opening.run')):
+ raise RuntimeError('Expected empty staging before rollback test')
 from odoo.exceptions import UserError
 from odoo.tests import Form
 
@@ -88,7 +94,8 @@ try:
  reject(r.action_post_opening)
  rows,issues,n,state=inspect(r)
  assert len(rows)==2 and all(x[2]==x[3]==x[4] for x in rows)
- assert n==1 and state=='hold' and all('POS' in x for x in issues)
+ assert n==1 and all('POS' in x for x in issues) and state==('hold' if issues else 'manual')
+ real_issues=issues
  assert counts()[0]==before[0]+1
  with env.cr.savepoint() as sp:
   copy=Move.create(dict(vals,ref='MANUAL'))
@@ -114,7 +121,7 @@ try:
   assert inspect(r)[3]=='ready'
   update(r.check_ids[0],'blocked','Uji perubahan')
   assert inspect(r)[3]=='manual'
- assert inspect(r)[3]=='hold'
+ assert inspect(r)[3]==('hold' if real_issues else 'manual')
  a=r.action_export_final()
  export=M.browse(int(a['url'].split('/')[4]))
  wb=load_workbook(BytesIO(base64.b64decode(export.sample)))
@@ -132,10 +139,18 @@ try:
  r=run(M.browse(M.create({}).action_debt_demo()['res_id']))
  r.action_post_opening()
  rows,issues,n,state=inspect(r)
- assert any(x[1]=='Di luar Excel' for x in rows) and any(x[-1] for x in rows)
+ if staging:
+  assert not any(x[-1] for x in rows)
+  with env.cr.savepoint() as sp:
+   extra=Move.create(dict(vals,ref='CONTROL-OUTSIDE',date=r.cutoff))
+   extra.action_post()
+   assert any(x[1]=='Di luar Excel' and x[-1] for x in inspect(r)[0])
+   sp.rollback()
+ else:
+  assert any(x[1]=='Di luar Excel' for x in rows) and any(x[-1] for x in rows)
  assert not any(x[-2] for x in rows)
  print('CURRENT CUTOFF',r.cutoff,[(x[0],float(x[-1])) for x in rows if x[-1]])
- assert 'Di luar Excel' in r.final_report
+ assert ('Di luar Excel' in r.final_report)==(not staging)
  r.action_rollback_opening()
  print('PASS')
 finally:

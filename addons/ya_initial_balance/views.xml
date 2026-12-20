@@ -23,7 +23,7 @@
         </header>
         <sheet>
           <h1>Initial Balance &amp; Go Live</h1>
-          <div class="alert alert-info" role="alert">DEV saja. Simulasi ini tidak membukukan jurnal, mengubah stok atau menerbitkan dokumen.</div>
+          <div class="alert alert-info" role="alert">Khusus DEV dan staging. Simulasi ini tidak membukukan jurnal, mengubah stok atau menerbitkan dokumen.</div>
           <div class="mb-2 text-muted" invisible="upload">Untuk impor tanpa jurnal, isi Mulai dan Dokumen saja. Gunakan sisa yang belum diproses, kode partner atau ID:nomor dan satuan dasar SKU. Asal SO B2B adalah T_RSD, SO produksi memakai PRODUKSI dengan tanggal dan S1–S3. Gunakan kode gudang untuk tujuan PO dan rute transfer.</div>
           <button name="action_continuation_demo" type="object" string="Coba Dokumen Terbuka" class="btn-primary" invisible="upload"/>
           <button name="action_market_demo" type="object" string="Coba Shopee dan Tokopedia" class="btn-primary" invisible="upload"/>
@@ -81,16 +81,16 @@
           <button name="action_cash_rows" type="object" string="Rekonsiliasi Kas dan Bank" class="btn-primary" invisible="not has_cash"/>
           <field name="has_documents" invisible="1"/>
           <button name="action_documents" string="Piutang dan Utang per Faktur" type="object" class="btn-primary" invisible="not has_documents"/>
-          <button name="action_post_stock" string="Posting Stok dan Jurnal" type="object" class="btn-primary" invisible="status != 'saved' or not source_hash" confirm="DEV. Masukkan stok dan HPP Excel untuk SKU kosong sekarang dan posting satu jurnal MISC pada tanggal cut-off?"/>
+          <button name="action_post_stock" string="Posting Stok dan Jurnal" type="object" class="btn-primary" invisible="status != 'saved' or not source_hash" confirm="Masukkan stok dan HPP Excel untuk SKU kosong sekarang dan posting satu jurnal MISC pada tanggal cut-off?"/>
           <button name="action_post_stock" string="Posting Stok dari Jurnal Ini" type="object" class="btn-primary" invisible="status != 'posted' or stock_on" confirm="Masukkan stok dan HPP Excel sekarang dengan jurnal yang sudah ada? Tidak ada jurnal baru."/>
-          <button name="action_post_opening" string="Posting Jurnal Saja" class="btn-secondary" type="object" invisible="status != 'saved' or not source_hash" confirm="Posting jurnal nyata di DEV pada tanggal cut-off? Nilai ditambahkan ke saldo buku yang sudah ada. Stok fisik dan HPP tidak berubah. Pastikan Finance sudah memeriksa rincian dan tidak ada saldo awal lain."/>
+          <button name="action_post_opening" string="Posting Jurnal Saja" class="btn-secondary" type="object" invisible="status != 'saved' or not source_hash" confirm="Posting jurnal nyata di database aktif pada tanggal cut-off? Nilai ditambahkan ke saldo buku yang sudah ada. Stok fisik dan HPP tidak berubah. Pastikan Finance sudah memeriksa rincian dan tidak ada saldo awal lain."/>
           <button name="action_rollback_opening" string="Rollback Saldo Awal" class="btn-secondary" type="object" invisible="status != 'posted'" confirm="Draft dokumen hasil impor juga dibatalkan. Balik penyusutan terakhir satu per satu dahulu. Arsipkan aset awal, balik seluruh jurnal dan kembalikan stok serta biaya jika stok sudah diposting? Riwayat asli tetap tercatat."/>
           <field name="status" widget="statusbar" statusbar_visible="saved,posted,reversed"/>
           <button name="action_cancel" type="object" string="Batalkan Simulasi" invisible="status != 'saved'" confirm="Buka kembali tanggal cut-off untuk revisi? Riwayat sebelumnya tetap disimpan."/>
         </header>
         <sheet>
           <field name="source_hash" invisible="1"/>
-          <div class="alert alert-warning" role="alert" invisible="status != 'saved'">DEV. Jurnal MISC menambah saldo buku pada tanggal cut-off. Posting stok membuat mutasi saat ini untuk SKU kosong saja. HPP masuk dicatat per lokasi. Biaya berikutnya mengikuti metode Odoo per SKU.</div>
+          <div class="alert alert-warning" role="alert" invisible="status != 'saved'">Jurnal MISC menambah saldo buku pada tanggal cut-off. Posting stok membuat mutasi saat ini untuk SKU kosong saja. HPP masuk dicatat per lokasi. Biaya berikutnya mengikuti metode Odoo per SKU.</div>
           <div class="alert alert-warning" role="alert" invisible="status != 'saved' or source_hash">Simulasi lama. Batalkan lalu unggah ulang file.</div>
           <group>
             <group><field name="cutoff"/><field name="debit"/><field name="credit"/></group>

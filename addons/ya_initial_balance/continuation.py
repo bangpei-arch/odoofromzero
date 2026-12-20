@@ -55,7 +55,7 @@ class ContinuationWizard(models.TransientModel):
         out=BytesIO()
         try:
             today=fields.Date.context_today(self)
-            for i,v in enumerate([self.env.company.name,today-timedelta(days=1),today,'Demo DEV'],5):
+            for i,v in enumerate([self.env.company.name,today-timedelta(days=1),today,'Demo Uji'],5):
                 wb['Mulai'].cell(i,3).value=v
             wb['Mulai']['C5'].data_type='s'
             p=self.env['product.product'].search([('default_code','=','12379')]).ensure_one()
@@ -67,7 +67,7 @@ class ContinuationWizard(models.TransientModel):
                     ('MO1','Dapur','Dapur','PCK','Tautkan MO yang sesuai'),
                     ('SO',partner,'PRODUKSI','Customer','Tinjau pesanan produksi')],2):
                 row=[kind,'DEMO-'+kind+'-'+origin,unit,p.default_code,origin,dest,1,p.uom_id.name,
-                     today+timedelta(days=1),'S1','Sebagian',None,task,'Demo DEV']
+                     today+timedelta(days=1),'S1','Sebagian',None,task,'Demo Uji']
                 for j,v in enumerate(row,1):
                     wb['Dokumen'].cell(i,j).value=v
             wb.save(out)

@@ -39,7 +39,7 @@ class CashDemo(models.TransientModel):
         out = BytesIO()
         try:
             start = datetime.combine(fields.Date.context_today(self),datetime.min.time())
-            for i,x in enumerate((self.env.company.name,start-timedelta(minutes=1),start,'Demo kas bank DEV'),5):
+            for i,x in enumerate((self.env.company.name,start-timedelta(minutes=1),start,'Demo kas bank Uji'),5):
                 wb['Mulai'].cell(i,3).value=x
             records = [
                 ('11110001','Kas toko','CSH1',500000,0,''),
@@ -207,7 +207,7 @@ class Cash(models.Model):
     def action_test_statement(self):
         self._lock_cash()
         if not self.demo or self.checked_by or self.state!='open':
-            raise UserError('Uji sementara hanya tersedia untuk dana tertunda contoh DEV.')
+            raise UserError('Uji sementara hanya tersedia untuk dana tertunda contoh.')
         currency = self.currency_id
         amount = self.amount
         # Exercise the real bank and reconciliation code, then discard all test writes.
@@ -215,7 +215,7 @@ class Cash(models.Model):
             bank = self.env['account.bank.statement.line'].with_context(
                 {},allowed_company_ids=[self.company_id.id],tracking_disable=True).create({
                     'journal_id':self.journal_id.id,'date':fields.Date.context_today(self),
-                    'amount':amount,'payment_ref':'SIMULASI DEV '+self.proof})
+                    'amount':amount,'payment_ref':'SIMULASI '+self.proof})
             wizard = self.env['ya.opening.match'].with_context({}).create({
                 'cash_id':self.id,'bank_id':bank.id})
             wizard.action_confirm()

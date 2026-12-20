@@ -1,7 +1,13 @@
-"""Run only via Odoo shell with a clean DEV cursor. All fixture writes are rolled back."""
+"""Isolated DEV or staging Odoo shell only. Roll back all fixtures."""
 import socket
-if socket.gethostname() != 'erp-19632' or env.cr.dbname != 'uat-03-data':
- raise RuntimeError('DEV only')
+from odoo.addons.ya_initial_balance import check_database
+if not __debug__ or socket.gethostname().split('.')[0] != 'erp-19632':
+ raise RuntimeError('Expected erp-19632 with Python assertions enabled')
+check_database(env)
+staging = env.cr.dbname == 'uat-02'
+if staging and any(env[m].search_count([],limit=1) for m in (
+ 'account.move','stock.move','stock.quant','sale.order','purchase.order','mrp.production','pos.session','ya.opening.run')):
+ raise RuntimeError('Expected empty staging before rollback test')
 from odoo.exceptions import UserError
 from odoo.tests import Form
 from unittest.mock import patch
@@ -27,10 +33,14 @@ before=counts()
 old=p.standard_price
 print('BEFORE',before,old)
 try:
+ tuna=env['product.product'].search([('default_code','=','12379')]).ensure_one()
+ if staging:
+  wh=env['stock.warehouse'].search([('company_id','=',env.company.id),('code','=','T_RSD')]).ensure_one()
+  env['stock.quant']._update_available_quantity(tuna,wh.lot_stock_id,5)
  w=M.browse(M.create({}).action_demo()['res_id'])
  r=run(w)
  reject(r.action_post_stock)
- assert not r.move_id and counts()[:4]==before[:4]
+ assert not r.move_id and counts()[:3]==before[:3] and counts()[3]==before[3]+int(staging)
  r.action_cancel()
  for attach in [False,True]:
   w=M.browse(M.create({}).action_stock_demo()['res_id'])
@@ -45,7 +55,7 @@ try:
      assert str(e)=='gagal sesudah mutasi',str(e)
     else:
      raise AssertionError('unexpected posting')
-   assert counts()[:4]==before[:4] and not r.move_id and p.standard_price==old and not p.qty_available
+   assert counts()[:3]==before[:3] and counts()[3]==before[3]+int(staging) and not r.move_id and p.standard_price==old and not p.qty_available
    print('ATOMIC_STOCK_OK')
   if attach:
    r.action_post_opening()

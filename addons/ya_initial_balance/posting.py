@@ -1,4 +1,4 @@
-"""DEV only. Persist the accounting preview, never change stock quantities."""
+"""DEV and staging only. Persist the accounting preview, never change stock quantities."""
 import hashlib
 from collections import Counter
 from decimal import Decimal
@@ -109,7 +109,7 @@ class OpeningPosting(models.Model):
 
     def _open_run(self):
         return {'type':'ir.actions.act_window','res_model':self._name,'res_id':self.id,
-                'views':[(False,'form')],'target':'current','name':'Saldo awal DEV'}
+                'views':[(False,'form')],'target':'current','name':'Saldo awal · '+self.env.cr.dbname}
 
     def action_post_opening(self):
         self._lock_run()

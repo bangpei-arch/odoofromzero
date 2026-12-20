@@ -8,6 +8,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import html2plaintext
 
+from . import check_database
 from .layout import sheets
 from .printing import render_pdf, render_excel
 
@@ -99,6 +100,7 @@ class SalesPickingList(models.TransientModel):
 
     def _pages(self):
         self.ensure_one()
+        check_database(self.env)
         self.check_access('read')
         if self.company_id != self.env.company or not self.env.user.has_group('ya_store_ro.group_ya_packing_admin'):
             raise UserError('Periksa perusahaan aktif dan akses Packing Admin.')

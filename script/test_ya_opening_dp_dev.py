@@ -1,7 +1,13 @@
-"""Run only via Odoo shell with a clean DEV cursor. All fixture writes are rolled back."""
+"""Isolated DEV or staging Odoo shell only. Roll back all fixtures."""
 import socket
-if socket.gethostname() != 'erp-19632' or env.cr.dbname != 'uat-03-data':
- raise RuntimeError('DEV only')
+from odoo.addons.ya_initial_balance import check_database
+if not __debug__ or socket.gethostname().split('.')[0] != 'erp-19632':
+ raise RuntimeError('Expected erp-19632 with Python assertions enabled')
+check_database(env)
+staging = env.cr.dbname == 'uat-02'
+if staging and any(env[m].search_count([],limit=1) for m in (
+ 'account.move','stock.move','stock.quant','sale.order','purchase.order','mrp.production','pos.session','ya.opening.run')):
+ raise RuntimeError('Expected empty staging before rollback test')
 from odoo.exceptions import UserError
 from odoo.tests import Form
 
