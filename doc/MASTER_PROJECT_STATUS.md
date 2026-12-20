@@ -1,6 +1,8 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 
-**Checkpoint aktif 21 Des 2026 WIB — preflight kandidat**. [Transport Picking List SO dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_KANDIDAT_PICKING_GO_LIVE.md). Satu kandidat untuk DEV dan staging, 26 tes lokal lulus. Preflight baca saja kandidat 99504be lulus pada DEV dan staging. Belum deploy. Tunggu persetujuan upgrade DEV sebelum instalasi staging.
+**Checkpoint aktif 21 Des 2026 WIB — DEV dan staging**. [Hasil transport Picking List SO dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_TRANSPORT_PICKING_GO_LIVE.md). Kandidat 99504be terpasang, 32 file identik, 9 skenario saldo awal lulus per target, isi 109 tabel DEV tetap sama dan 109 tabel staging kosong. Owner mengonfirmasi login DEV dan staging. Penerimaan seluruh alur GUI masih terbuka. Production tidak diakses.
+
+**Riwayat 21 Des 2026 WIB — preflight kandidat**. [Transport Picking List SO dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_KANDIDAT_PICKING_GO_LIVE.md). Satu kandidat untuk DEV dan staging, 26 tes lokal lulus. Preflight baca saja kandidat 99504be lulus pada DEV dan staging. Upgrade DEV dan instalasi staging sudah selesai sesuai checkpoint aktif.
 
 **Baseline terakhir 21 Des 2026 WIB — DEV uat-03-data**. [Handover Picking List Sales Order dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_DEV_PICKING_SO_GO_LIVE.md). Source lokal kedua addon cocok dengan 32 file di DEV. Indeks mencakup 11 checkpoint fitur. Penerimaan GUI lengkap dan rekonsiliasi file final masih tertunda.
 
