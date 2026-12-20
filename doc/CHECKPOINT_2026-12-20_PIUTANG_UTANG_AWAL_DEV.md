@@ -1,0 +1,13 @@
+# Saldo awal piutang dan utang per faktur, 20 Desember 2026 WIB
+
+Lanjutan [stok awal](CHECKPOINT_2026-12-20_STOK_AWAL_DEV.md) dan [posting saldo awal](CHECKPOINT_2026-12-20_POSTING_SALDO_DEV.md). Branch uat03/packing-surplus-e4bc84f. ya_initial_balance 19.0.1.3.0 khusus DEV uat-03-data. Backup database /root/dev-openar.UiGAGbtL/dev.dump diverifikasi pg_restore daftar isi dan pembacaan ke /dev/null. Ketiga belas file sama SHA256. Service odoo-uat03 aktif, halaman login 8083 HTTP 200. Staging dan production tidak diakses.
+
+## Alur
+
+Accounting Manager membuka Accounting → Initial Balance & Go Live → Upload dan Simulasi. Pilih Coba Piutang dan Utang atau XLSX. Sheet Piutang dan Utang berisi sisa per dokumen, partner, nomor, jenis, tanggal, jatuh tempo dan akun. Nota kredit negatif. Simpan Simulasi lalu Posting Jurnal Saja untuk contoh. Setiap faktur terkait satu baris jurnal MISC dan dapat dipilih melalui Piutang & Utang Awal (aksi 721). Tidak menerbitkan ulang invoice, tagihan supplier, pendapatan, biaya atau pajak. Validasi referensi memeriksa nomor atau referensi invoice Odoo pada partner komersial, sisi dan perusahaan yang sama. Jurnal manual di luar addon tetap perlu rekonsiliasi.
+
+Pembayaran manual melalui account.payment dan rekonsiliasi ke baris bersangkutan. Nomor bukti unik per faktur termasuk yang dibatalkan. Lunas mengacu pada sisa faktur. Pencocokan akun perantara dengan bank terpisah. Selama ada pembayaran terkait, rollback saldo awal ditolak. Dari detail faktur, batalkan pembayaran manual uji yang masih dalam proses dan belum cocok dengan bank, lalu buka Riwayat Simulasi dan Rollback Saldo Awal. Riwayat bukti dan pembalikan dipertahankan.
+
+## Bukti
+
+Empat uji lokal script/test_ya_initial_balance.py lulus. script/test_ya_opening_items_dev.py menggunakan Odoo Form dan ORM Administrator dengan transaksi sementara. Contoh Excel empat faktur memakai partner pengguna. Satu jurnal pembukaan 5 baris. Piutang 300000 dilunasi 100000 dan 200000, utang 250000 dibayar 75000 dan 175000. Dua faktur lain tetap 150000 dan 100000. Setiap pembayaran menghasilkan satu jurnal dengan akun perantara 11120004 atau 11120005. Posting ganda, nomor bukti ganda, kelebihan bayar, bayar saat lunas, pembalikan saat ada cicilan serta pembatalan ganda ditolak. Pembatalan empat pembayaran mengembalikan saldo semula. Satu jurnal pembalik menutup keempat baris. Setelah rollback transaksi tes, jumlah kembali 12 jurnal, 42 baris, 4753 mutasi, 2086 quant, 5 rekonsiliasi parsial, 5 pembayaran, tanpa simulasi, faktur awal atau bukti uji tertinggal. Belum ada uji klik browser, rekonsiliasi bank atau konkurensi dua koneksi. Menunggu tes GUI owner.

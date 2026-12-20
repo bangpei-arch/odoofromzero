@@ -1,0 +1,60 @@
+<odoo>
+  <record id="market_company" model="ir.rule">
+    <field name="name">Saldo awal marketplace per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_market"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="market_list" model="ir.ui.view">
+    <field name="name">ya.opening.market.list</field>
+    <field name="model">ya.opening.market</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" default_order="id desc">
+        <field name="wallet_id"/><field name="reference"/><field name="issued"/><field name="proof"/>
+        <field name="amount"/><field name="balance"/><field name="pending"/><field name="status"/>
+        <button name="action_pay" type="object" string="Cairkan" class="btn-primary" invisible="status != 'posted' or balance &lt;= 0"/>
+        <button name="action_history" type="object" string="Riwayat Pencairan"/>
+      </list>
+    </field>
+  </record>
+  <record id="market_form" model="ir.ui.view">
+    <field name="name">ya.opening.market.form</field>
+    <field name="model">ya.opening.market</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0" duplicate="0">
+        <header>
+          <button name="action_pay" type="object" string="Cairkan" class="btn-primary" invisible="status != 'posted' or balance &lt;= 0"/>
+          <button name="action_history" type="object" string="Riwayat Pencairan"/>
+          <field name="status" widget="statusbar"/>
+        </header>
+        <sheet>
+          <h1><field name="wallet_id"/></h1>
+          <p>Saldo awal sudah neto. Jangan posting settlement ulang. Saldo tersedia dan pencairan mencakup seluruh batch dalam satu dompet.</p>
+          <group><group><field name="reference"/><field name="issued"/><field name="proof"/><field name="run_id"/><field name="line_id"/></group>
+          <group><field name="amount"/><field name="balance"/><field name="pending"/></group></group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="market_action" model="ir.actions.act_window">
+    <field name="name">Saldo Awal Marketplace</field><field name="res_model">ya.opening.market</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="market_menu" name="Saldo Awal Marketplace" parent="opening_root" action="market_action" sequence="70" groups="account.group_account_manager"/>
+  <record id="market_reversal" model="ir.ui.view">
+    <field name="name">ya.rs.opening.payout</field>
+    <field name="model">ya.rs.operation</field>
+    <field name="inherit_id" ref="ya_ready_stock.operation_form"/>
+    <field name="arch" type="xml">
+      <button name="action_match" position="after">
+        <field name="opening_run_id" invisible="1"/>
+        <button name="action_reverse_payout" type="object" string="Balik Pencairan"
+                invisible="not opening_run_id or state not in ('pending','matched')"
+                confirm="Batalkan pencocokan jika ada dan buat jurnal pembalik pencairan? Mutasi bank tetap ada dan perlu ditinjau kembali."/>
+      </button>
+      <field name="move_id" position="after">
+        <field name="opening_reverse_id" invisible="not opening_reverse_id"/>
+        <field name="opening_bank_ref" invisible="not opening_bank_ref"/>
+      </field>
+    </field>
+  </record>
+</odoo>

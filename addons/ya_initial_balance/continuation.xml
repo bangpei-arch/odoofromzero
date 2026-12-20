@@ -1,0 +1,75 @@
+<odoo>
+  <record id="continuation_company" model="ir.rule">
+    <field name="name">Dokumen go live per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_continuation"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="continuation_line_company" model="ir.rule">
+    <field name="name">Sisa dokumen per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_continuation_line"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="continuation_list" model="ir.ui.view">
+    <field name="name">ya.opening.continuation.list</field>
+    <field name="model">ya.opening.continuation</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" decoration-muted="state == 'cancel'">
+        <field name="kind"/><field name="number"/><field name="unit"/><field name="last"/>
+        <field name="ref"/><field name="task"/><field name="pic"/>
+        <field name="state" widget="badge" decoration-info="state=='linked'" decoration-success="state=='done'"/>
+        <button name="action_open_target" type="object" string="Buka Transaksi" invisible="state not in ('linked','done')"/>
+      </list>
+    </field>
+  </record>
+  <record id="continuation_form" model="ir.ui.view">
+    <field name="name">ya.opening.continuation.form</field>
+    <field name="model">ya.opening.continuation</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0" duplicate="0">
+        <header>
+          <button name="action_link" type="object" string="Tautkan Transaksi" class="btn-primary" invisible="state != 'open'"/>
+          <button name="action_draft" type="object" string="Buat Draft Sisa" invisible="state != 'open' or kind not in ('SO','PO','Transfer') or ref"
+                  confirm="Pastikan sisa ini belum ditagih, belum dipenuhi dan belum memiliki transaksi di Odoo. Asal SO T_RSD untuk B2B atau PRODUKSI untuk SO berjadwal. Periksa harga, pajak, jadwal dan lokasi sebelum konfirmasi."/>
+          <button name="action_open_target" type="object" string="Buka Transaksi" class="btn-primary" invisible="state not in ('linked','done')"/>
+          <button name="action_finance" type="object" string="Buka DP / Faktur Awal" invisible="not ref or state=='cancel'"/>
+          <button name="action_finish" type="object" string="Tutup Tindak Lanjut" invisible="state!='linked'" confirm="Sudah memeriksa pemenuhan di Odoo? Tombol ini hanya menutup tindak lanjut."/>
+          <button name="action_reopen" type="object" string="Buka Kembali" invisible="state!='done'"/>
+          <button name="action_detach" type="object" string="Lepas Tautan" invisible="state!='linked' or created_target" confirm="Lepas tautan tanpa mengubah transaksi asli?"/>
+          <field name="state" widget="statusbar" statusbar_visible="open,linked,done"/>
+        </header>
+        <sheet>
+          <h1><field name="kind"/> · <field name="number"/></h1>
+          <div class="alert alert-info" role="alert">Jumlah di bawah adalah sisa saat cut-off. Periksa transaksi terkait sebelum melanjutkan. Impor tidak memposting tagihan, pembayaran, produksi atau stok.</div>
+          <group><group><field name="unit"/><field name="last"/><field name="ref"/><field name="task"/><field name="pic"/></group>
+          <group><field name="run_id"/><field name="target"/><field name="created_target"/><field name="handled_by"/><field name="handled_on"/></group></group>
+          <field name="line_ids" nolabel="1"><list create="0" edit="0" delete="0">
+            <field name="row"/><field name="product_id"/><field name="qty"/><field name="uom"/>
+            <field name="origin"/><field name="destination"/><field name="target_date"/><field name="slot"/>
+          </list></field>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="continuation_link" model="ir.ui.view">
+    <field name="name">ya.opening.link.form</field><field name="model">ya.opening.link</field>
+    <field name="arch" type="xml"><form>
+      <p>Pilih jenis dan dokumen Odoo yang sesuai. Periksa nomor, produk, jumlah sisa, lokasi dan jadwal. Tautan tidak mengubah transaksi asal.</p>
+      <group><field name="doc_id"/><field name="target" options="{'no_create':True}"/></group>
+      <footer><button name="action_apply" type="object" string="Tautkan" class="btn-primary"/><button string="Batal" special="cancel"/></footer>
+    </form></field>
+  </record>
+  <record id="continuation_search" model="ir.ui.view">
+    <field name="name">ya.opening.continuation.search</field><field name="model">ya.opening.continuation</field>
+    <field name="arch" type="xml"><search>
+      <field name="number"/><field name="unit"/><field name="kind"/><field name="pic"/><field name="ref"/>
+      <filter name="pending" string="Perlu tindakan" domain="[('state','in',['open','linked'])]"/>
+      <filter name="type" string="Jenis" context="{'group_by':'kind'}"/>
+      <filter name="owner" string="PIC" context="{'group_by':'pic'}"/>
+    </search></field>
+  </record>
+  <record id="continuation_action" model="ir.actions.act_window">
+    <field name="name">Dokumen Terbuka</field><field name="res_model">ya.opening.continuation</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="continuation_menu" name="Dokumen Terbuka" parent="opening_root" action="continuation_action" sequence="80" groups="account.group_account_manager"/>
+</odoo>

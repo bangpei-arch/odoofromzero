@@ -1,0 +1,122 @@
+<odoo>
+  <record id="start" model="ir.actions.act_window">
+    <field name="name">Initial Balance &amp; Go Live</field>
+    <field name="res_model">ya.opening.wizard</field>
+    <field name="view_mode">form</field>
+  </record>
+
+  <record id="rule_opening_company" model="ir.rule">
+    <field name="name">Riwayat saldo awal per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_run"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="opening_wizard_form" model="ir.ui.view">
+    <field name="name">ya.opening.wizard.form</field>
+    <field name="model">ya.opening.wizard</field>
+    <field name="arch" type="xml">
+      <form create="0" duplicate="0" delete="0">
+        <header>
+          <button name="action_preview" type="object" class="btn-primary" string="Validasi dan Simulasi Jurnal" invisible="not upload"/>
+          <button name="%(start)d" type="action" string="Upload Baru" invisible="not upload"/>
+          <button name="action_register" type="object" class="btn-primary" string="Simpan Simulasi" invisible="state != 'valid'" confirm="File khusus Dokumen langsung diimpor. File gabungan disimpan sebagai simulasi. Tidak ada jurnal atau mutasi stok pada tahap ini."/>
+          <field name="state" widget="statusbar" readonly="1" statusbar_visible="new,valid"/>
+        </header>
+        <sheet>
+          <h1>Initial Balance &amp; Go Live</h1>
+          <div class="alert alert-info" role="alert">DEV saja. Simulasi ini tidak membukukan jurnal, mengubah stok atau menerbitkan dokumen.</div>
+          <div class="mb-2 text-muted" invisible="upload">Untuk impor tanpa jurnal, isi Mulai dan Dokumen saja. Gunakan sisa yang belum diproses, kode partner atau ID:nomor dan satuan dasar SKU. Asal SO B2B adalah T_RSD, SO produksi memakai PRODUKSI dengan tanggal dan S1–S3. Gunakan kode gudang untuk tujuan PO dan rute transfer.</div>
+          <button name="action_continuation_demo" type="object" string="Coba Dokumen Terbuka" class="btn-primary" invisible="upload"/>
+          <button name="action_market_demo" type="object" string="Coba Shopee dan Tokopedia" class="btn-primary" invisible="upload"/>
+          <button name="action_asset_demo" type="object" string="Coba Aset Tetap" class="btn-primary" invisible="upload"/>
+          <button name="action_dp_demo" type="object" string="Coba DP Customer dan Supplier" class="btn-primary" invisible="upload"/>
+          <button name="action_cash_demo" type="object" string="Coba Kas dan Bank" class="btn-primary" invisible="upload"/>
+          <button name="action_debt_demo" type="object" string="Coba Piutang dan Utang" class="btn-primary" invisible="upload"/>
+          <button name="action_stock_demo" type="object" string="Coba Stok Dua Lokasi" class="btn-primary" invisible="upload"/>
+          <button name="action_demo" type="object" string="Coba Contoh Tuna Pastry" class="btn-primary" invisible="upload"/>
+          <button name="action_template" type="object" string="Unduh Template Excel" icon="fa-download" class="btn-secondary"/>
+          <button name="action_example" type="object" string="Unduh Contoh Tuna Pastry" icon="fa-download" class="btn-secondary"/>
+          <group>
+            <field name="company_id" readonly="1" options="{'no_open':True}"/>
+            <field name="filename" invisible="1"/>
+            <field name="upload" filename="filename" options="{'accepted_file_extensions':'.xlsx'}"/>
+          </group>
+          <div class="text-muted mb-3">Isi Mulai C5 sampai C8 sesuai perusahaan, waktu WIB dan PIC. Gunakan kode partner, ID:nomor atau nama unik. Kolom hasil dihitung ulang. Maksimum 6 MB.</div>
+          <div invisible="state == 'new'">
+            <div class="alert alert-warning" role="alert" invisible="state == 'valid'">Periksa hasil di bawah sebelum menyimpan.</div>
+            <field name="comments" readonly="1" nolabel="1"/>
+            <h3 invisible="not report">Pratinjau impor</h3>
+            <field name="report" widget="html" readonly="1" nolabel="1"/>
+          </div>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="opening_run_list" model="ir.ui.view">
+    <field name="name">ya.opening.run.list</field>
+    <field name="model">ya.opening.run</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" decoration-muted="cancelled_on">
+        <field name="status"/><field name="move_id"/><field name="cutoff" string="Cut-off"/><field name="filename" string="File"/>
+        <field name="user_id" string="Disimpan oleh"/><field name="create_date"/>
+        <field name="debit"/><field name="credit"/><field name="cancelled_on" string="Dibatalkan pada"/>
+      </list>
+    </field>
+  </record>
+  <record id="opening_run_form" model="ir.ui.view">
+    <field name="name">ya.opening.run.form</field>
+    <field name="model">ya.opening.run</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0" duplicate="0">
+        <header>
+          <button name="action_final_review" type="object" string="Rekonsiliasi Akhir" class="btn-primary" invisible="not debit or status not in ('posted','saved')"/>
+          <field name="continuation_ids" invisible="1"/>
+          <button name="action_continuations" type="object" string="Dokumen Terbuka" class="btn-primary" invisible="not continuation_ids"/>
+          <button name="action_rollback_documents" type="object" string="Rollback Dokumen" invisible="status != 'imported'" confirm="Batalkan impor dokumen dan draft yang dibuat dari impor ini?"/>
+          <field name="market_ids" invisible="1"/>
+          <button name="action_market" type="object" string="Saldo Awal Marketplace" invisible="not market_ids"/>
+          <button name="action_assets" type="object" string="Aset Tetap Awal" invisible="status != 'posted'"/>
+          <field name="has_advances" invisible="1"/>
+          <button name="action_advances" type="object" string="DP Customer dan Supplier" class="btn-primary" invisible="not has_advances"/>
+          <field name="has_cash" invisible="1"/>
+          <button name="action_cash_rows" type="object" string="Rekonsiliasi Kas dan Bank" class="btn-primary" invisible="not has_cash"/>
+          <field name="has_documents" invisible="1"/>
+          <button name="action_documents" string="Piutang dan Utang per Faktur" type="object" class="btn-primary" invisible="not has_documents"/>
+          <button name="action_post_stock" string="Posting Stok dan Jurnal" type="object" class="btn-primary" invisible="status != 'saved' or not source_hash" confirm="DEV. Masukkan stok dan HPP Excel untuk SKU kosong sekarang dan posting satu jurnal MISC pada tanggal cut-off?"/>
+          <button name="action_post_stock" string="Posting Stok dari Jurnal Ini" type="object" class="btn-primary" invisible="status != 'posted' or stock_on" confirm="Masukkan stok dan HPP Excel sekarang dengan jurnal yang sudah ada? Tidak ada jurnal baru."/>
+          <button name="action_post_opening" string="Posting Jurnal Saja" class="btn-secondary" type="object" invisible="status != 'saved' or not source_hash" confirm="Posting jurnal nyata di DEV pada tanggal cut-off? Nilai ditambahkan ke saldo buku yang sudah ada. Stok fisik dan HPP tidak berubah. Pastikan Finance sudah memeriksa rincian dan tidak ada saldo awal lain."/>
+          <button name="action_rollback_opening" string="Rollback Saldo Awal" class="btn-secondary" type="object" invisible="status != 'posted'" confirm="Draft dokumen hasil impor juga dibatalkan. Balik penyusutan terakhir satu per satu dahulu. Arsipkan aset awal, balik seluruh jurnal dan kembalikan stok serta biaya jika stok sudah diposting? Riwayat asli tetap tercatat."/>
+          <field name="status" widget="statusbar" statusbar_visible="saved,posted,reversed"/>
+          <button name="action_cancel" type="object" string="Batalkan Simulasi" invisible="status != 'saved'" confirm="Buka kembali tanggal cut-off untuk revisi? Riwayat sebelumnya tetap disimpan."/>
+        </header>
+        <sheet>
+          <field name="source_hash" invisible="1"/>
+          <div class="alert alert-warning" role="alert" invisible="status != 'saved'">DEV. Jurnal MISC menambah saldo buku pada tanggal cut-off. Posting stok membuat mutasi saat ini untuk SKU kosong saja. HPP masuk dicatat per lokasi. Biaya berikutnya mengikuti metode Odoo per SKU.</div>
+          <div class="alert alert-warning" role="alert" invisible="status != 'saved' or source_hash">Simulasi lama. Batalkan lalu unggah ulang file.</div>
+          <group>
+            <group><field name="cutoff"/><field name="debit"/><field name="credit"/></group>
+            <group invisible="not move_id"><field name="move_id"/><field name="posted_by"/><field name="posted_on"/><field name="reversal_id" invisible="not reversal_id"/></group>
+          </group>
+          <group>
+            <field name="filename"/><field name="company_id"/><field name="user_id"/>
+            <field name="cancelled_by" invisible="not cancelled_on"/><field name="cancelled_on" invisible="not cancelled_on"/>
+          </group>
+          <group invisible="not stock_on">
+            <field name="stock_on"/><field name="stock_by"/>
+            <field name="stock_moves" widget="many2many_tags" string="Mutasi masuk"/>
+            <field name="return_moves" widget="many2many_tags" string="Mutasi pembalik" invisible="not reversal_id"/>
+          </group>
+          <field name="stock_report" widget="html" invisible="not stock_on"/>
+          <field name="comments"/><field name="report" widget="html"/>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="history" model="ir.actions.act_window">
+    <field name="name">Riwayat Simulasi</field>
+    <field name="res_model">ya.opening.run</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="opening_root" name="Initial Balance &amp; Go Live" parent="account.menu_finance" sequence="85" groups="account.group_account_manager"/>
+  <menuitem id="opening_start" name="Upload dan Simulasi" parent="opening_root" action="start" sequence="10"/>
+  <menuitem id="opening_history" name="Riwayat Simulasi" parent="opening_root" action="history" sequence="20"/>
+</odoo>

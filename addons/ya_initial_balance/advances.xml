@@ -1,0 +1,77 @@
+<odoo>
+  <record id="dp_company" model="ir.rule">
+    <field name="name">DP saldo awal per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_dp"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="dp_use_company" model="ir.rule">
+    <field name="name">Pemakaian DP per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_allocation"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="dp_list" model="ir.ui.view">
+    <field name="name">ya.opening.dp.list</field>
+    <field name="model">ya.opening.dp</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" decoration-muted="state=='reversed'">
+        <field name="side"/><field name="number"/><field name="partner_id"/><field name="order_ref"/>
+        <field name="issued"/><field name="opening"/><field name="used"/><field name="remaining"/>
+        <field name="state" widget="badge" decoration-success="state=='done'" decoration-info="state=='partial'"/>
+        <button name="action_use" string="Gunakan DP" type="object" invisible="state not in ('open','partial')"/>
+      </list>
+    </field>
+  </record>
+  <record id="dp_form" model="ir.ui.view">
+    <field name="name">ya.opening.dp.form</field>
+    <field name="model">ya.opening.dp</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0" duplicate="0">
+        <header>
+          <button name="action_use" string="Gunakan DP" type="object" class="btn-primary" invisible="state not in ('open','partial')"/>
+          <field name="state" widget="statusbar" statusbar_visible="open,partial,done"/>
+        </header>
+        <sheet>
+          <h1><field name="number"/></h1>
+          <group>
+            <group><field name="side"/><field name="partner_id"/><field name="order_ref"/><field name="issued"/><field name="run_id"/></group>
+            <group><field name="gross"/><field name="previous"/><field name="opening"/><field name="used"/><field name="remaining"/></group>
+          </group>
+          <group><field name="account_id"/><field name="move_id"/></group>
+          <h3>Riwayat pemakaian DP</h3>
+          <field name="allocation_ids" nolabel="1">
+            <list create="0" edit="0" delete="0" decoration-muted="reverse_id">
+              <field name="reference"/><field name="target_name"/><field name="amount"/><field name="operator_id"/>
+              <field name="move_id"/><field name="reverse_id"/><field name="cancelled_by" optional="hide"/>
+              <button name="action_reverse" type="object" string="Batalkan Pemakaian" invisible="reverse_id" confirm="Posting jurnal pembalik dan pulihkan sisa DP serta tagihan ini?"/>
+            </list>
+          </field>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="use_form" model="ir.ui.view">
+    <field name="name">ya.opening.use.form</field>
+    <field name="model">ya.opening.use</field>
+    <field name="arch" type="xml">
+      <form>
+        <group>
+          <field name="dp_id" readonly="1" force_save="1"/><field name="partner_id"/>
+          <field name="remaining"/><field name="source"/><field name="allowed_ids" invisible="1"/>
+          <field name="target_id" domain="[('id','in',allowed_ids)]" options="{'no_create':True,'no_open':True}"/>
+          <field name="unpaid"/><field name="amount"/><field name="date"/><field name="reference"/>
+        </group>
+        <div class="alert alert-info" role="alert">Periksa kesesuaian pesanan dengan faktur. Gunakan nomor bukti unik untuk tiap pemakaian. Tidak ada mutasi kas atau bank.</div>
+        <footer>
+          <button name="action_apply" type="object" string="Terapkan DP" class="btn-primary" confirm="Posting jurnal pemakaian DP di DEV dan kurangi sisa tagihan terpilih?"/>
+          <button special="cancel" string="Batal"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="dp_action" model="ir.actions.act_window">
+    <field name="name">DP Customer &amp; Supplier</field>
+    <field name="res_model">ya.opening.dp</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="dp_menu" name="DP Customer &amp; Supplier" parent="opening_root" action="dp_action" sequence="50" groups="account.group_account_manager"/>
+</odoo>

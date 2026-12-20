@@ -1,0 +1,40 @@
+<odoo>
+  <record id="pick_form" model="ir.ui.view">
+    <field name="name">ya.so.pick.form</field>
+    <field name="model">ya.so.pick</field>
+    <field name="arch" type="xml">
+      <form string="Picking List Sales Order">
+        <group>
+          <field name="company_id" invisible="1"/>
+          <field name="day"/>
+          <field name="slot"/>
+          <field name="partner_id" placeholder="Semua customer" options="{'no_create':True,'no_open':True}"/>
+          <field name="order_id" placeholder="Semua SO sesuai filter" options="{'no_create':True,'no_open':True}"
+              domain="[('company_id','=',company_id),('ya_is_capacity_so','=',True),('state','in',['sale','done']),('ya_delivery_date','=',day),('ya_slot','=',slot),('partner_id','=?',partner_id)]"/>
+          <field name="mode" widget="radio"/>
+          <field name="history"/>
+        </group>
+        <div class="alert alert-info" role="alert" invisible="history">
+          Hanya SO produksi terkonfirmasi yang belum dikirim. Isi paket mengikuti konfirmasi SO.
+          Gunakan rekap untuk mengambil barang satu kali, lalu rakit paket dan pisahkan per SO.
+        </div>
+        <div class="alert alert-warning" role="alert" invisible="not history">
+          Riwayat menampilkan pesanan awal yang sudah dikirim sebagian atau seluruhnya. Jangan ambil ulang.
+        </div>
+        <footer>
+          <button name="action_pdf" string="Cetak PDF" type="object" class="btn-primary"/>
+          <button name="action_excel" string="Download Excel" type="object" class="btn-secondary"/>
+          <button special="cancel" string="Tutup"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="pick_action" model="ir.actions.act_window">
+    <field name="name">Picking List Sales Order</field>
+    <field name="res_model">ya.so.pick</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+  </record>
+  <menuitem id="pick_menu" name="Picking List Sales Order" parent="ya_workflow_navigation.menu_ya_after_production"
+            sequence="15" groups="ya_store_ro.group_ya_packing_admin" action="pick_action"/>
+</odoo>

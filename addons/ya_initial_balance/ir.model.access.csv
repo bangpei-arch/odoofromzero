@@ -1,0 +1,19 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ya_opening_wizard,Simulation,model_ya_opening_wizard,account.group_account_manager,1,1,1,1
+access_ya_opening_run,History,model_ya_opening_run,account.group_account_manager,1,0,0,0
+access_ya_opening_item,Items,model_ya_opening_item,account.group_account_manager,1,0,0,0
+access_ya_opening_pay,Pay,model_ya_opening_pay,account.group_account_manager,1,1,1,1
+access_ya_opening_receipt,Receipt,model_ya_opening_receipt,account.group_account_manager,1,0,0,0
+access_ya_opening_cash,Cash,model_ya_opening_cash,account.group_account_manager,1,0,0,0
+access_ya_opening_match,Match,model_ya_opening_match,account.group_account_manager,1,1,1,1
+access_opening_dp,DP,model_ya_opening_dp,account.group_account_manager,1,0,0,0
+access_opening_use,Use DP,model_ya_opening_use,account.group_account_manager,1,1,1,1
+access_opening_allocation,DP usage,model_ya_opening_allocation,account.group_account_manager,1,0,0,0
+access_opening_market,Opening Wallet,model_ya_opening_market,account.group_account_manager,1,0,0,0
+access_go_doc,Legacy document,model_ya_opening_continuation,account.group_account_manager,1,0,0,0
+access_go_line,Legacy line,model_ya_opening_continuation_line,account.group_account_manager,1,0,0,0
+access_go_link,Legacy link,model_ya_opening_link,account.group_account_manager,1,1,1,1
+access_go_check,Readiness,model_ya_opening_check,account.group_account_manager,1,0,0,0
+access_go_update,Review evidence,model_ya_opening_update,account.group_account_manager,1,1,1,1
+access_final_check,Final check,model_ya_opening_check,account.group_account_manager,1,0,0,0
+access_final_update,Final update,model_ya_opening_update,account.group_account_manager,1,1,1,1

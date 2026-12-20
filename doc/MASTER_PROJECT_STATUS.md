@@ -1,6 +1,30 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 
-**Checkpoint aktif 20 Des 2026 WIB — staging uat-02**. Transport BT, Ready Stock dan checklist produksi dari 7fc8518 selesai. 128 modul, 111 file sesuai Git, uji rollback lulus, 99 tabel kosong, login HTTP 200. Owner mengonfirmasi login staging. Penerimaan seluruh alur GUI belum tercatat. Production belum diotorisasi. [Checkpoint staging](CHECKPOINT_2026-12-20_UAT02_BT_RSD_CHECKLIST.md).
+**Checkpoint aktif 21 Des 2026 WIB — DEV uat-03-data**. [Handover Picking List Sales Order dan Initial Balance & Go Live](CHECKPOINT_2026-12-21_DEV_PICKING_SO_GO_LIVE.md). Source lokal kedua addon cocok dengan 32 file di DEV. Indeks mencakup 11 checkpoint fitur. Penerimaan GUI lengkap dan rekonsiliasi file final masih tertunda.
+
+**Tahap fungsi terbaru 21 Des 2026 WIB — DEV uat-03-data**. [Rekonsiliasi akhir dan checklist go live](CHECKPOINT_2026-12-21_REKONSILIASI_AKHIR_DEV.md) 19.0.1.9.0. Perbandingan Excel, jurnal awal dan buku, deteksi duplikat, checklist dan ekspor lulus uji DEV. Belum ada neraca final aktif. Satu POS terbuka. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 21 Des 2026 WIB — DEV uat-03-data**. [Dokumen terbuka saat go live](CHECKPOINT_2026-12-21_DOKUMEN_TERBUKA_DEV.md) 19.0.1.8.0. Impor tanpa jurnal tambahan, tautan transaksi, draft SO B2B dan produksi, PO, transfer internal dan rollback lulus uji DEV. Menu dan pratinjau browser terverifikasi. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [Saldo awal Shopee dan Tokopedia](CHECKPOINT_2026-12-20_MARKETPLACE_AWAL_DEV.md) 19.0.1.7.0. Saldo neto, settlement invoice baru, pencairan, rekonsiliasi, pembalikan dan rollback lulus Form dan ORM. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [Aset tetap dan akumulasi penyusutan](CHECKPOINT_2026-12-20_ASET_AWAL_DEV.md) 19.0.1.6.0. Excel, kartu OCA, penyusutan garis lurus bulanan, pembalikan dan rollback lulus Form dan ORM. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [DP customer dan supplier](CHECKPOINT_2026-12-20_DP_AWAL_DEV.md) 19.0.1.5.0. Posting, pemakaian DP untuk faktur lama dan Odoo, pelunasan gabungan, pembatalan dan rollback lulus uji Form dan ORM. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [Saldo awal kas dan bank](CHECKPOINT_2026-12-20_KAS_BANK_AWAL_DEV.md) 19.0.1.4.0. Posting, pemeriksaan fisik, pencocokan mutasi bank, pembatalan dan rollback lulus uji Form dan ORM. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [Piutang dan utang per faktur](CHECKPOINT_2026-12-20_PIUTANG_UTANG_AWAL_DEV.md) 19.0.1.3.0. Satu jurnal pembukaan, cicilan, pelunasan, pembatalan dan pembalikan lulus uji Form dan ORM. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [Stok awal dan HPP masuk per lokasi](CHECKPOINT_2026-12-20_STOK_AWAL_DEV.md) 19.0.1.2.0. Uji AVCO dua lokasi, satu jurnal dan pembalikan lulus melalui ORM. Hanya SKU kosong. Menunggu tes GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [Posting saldo awal](CHECKPOINT_2026-12-20_POSTING_SALDO_DEV.md) 19.0.1.1.0. Posting jurnal MISC dan pembalikan lulus uji ORM dengan rollback. Tidak ada perubahan stok fisik. Menunggu uji GUI owner.
+
+**Tahap sebelumnya 20 Des 2026 WIB — DEV uat-03-data**. [Initial Balance & Go Live](CHECKPOINT_2026-12-20_INITIAL_BALANCE_DEV.md) 19.0.1.0.0 hanya simulasi. GUI unggah Excel dan validasi jurnal lulus. Riwayat dan pengaman duplikat diuji dengan rollback. Menunggu uji owner.
+
+**20 Des 2026 WIB — DEV uat-03-data**. [Picking List Sales Order dan perakitan paket](CHECKPOINT_2026-12-20_PICKING_SO_DEV.md) 19.0.1.0.0 terpasang hanya di DEV. Uji lokal, Odoo Form dan ekspor PDF/XLSX lulus. Menunggu tes GUI owner.
+
+**Transport sebelumnya 20 Des 2026 WIB — staging uat-02**. Transport BT, Ready Stock dan checklist produksi dari 7fc8518 selesai. 128 modul, 111 file sesuai Git, uji rollback lulus, 99 tabel kosong, login HTTP 200. Owner mengonfirmasi login staging. Penerimaan seluruh alur GUI belum tercatat. Production belum diotorisasi. [Checkpoint staging](CHECKPOINT_2026-12-20_UAT02_BT_RSD_CHECKLIST.md).
 
 **Acuan source 20 Des 2026 WIB — DEV uat-03-data**. Baca [handover BT, Ready Stock dan checklist produksi](CHECKPOINT_2026-12-20_DEV_BT_RSD_CHECKLIST.md) beserta checkpoint fitur terkait. Audit 111 file cocok dengan DEV sebelum perapian satu baris kosong XML. Kesamaan tiga environment pada 19 Desember merupakan baseline sebelum perubahan ini.
 
@@ -84,12 +108,12 @@
 **19 Des 2026 WIB — owner login production dan GUI menu/access PASS terbatas** — Sesi Administrator membuka Planning, BD dan Alokasi Packing; Sisa Packing tampil, daftar kosong. ACL Manufacturing Administrator/Packing Admin sesuai source, form compiled dan guard P1 preview mock closed/open PASS dalam SQL read-only. Tidak ada transaksi dibuat, 10 tabel terperiksa nol. GUI Publish/wizard surplus menunggu data eligible; akun lain belum diuji. [Checkpoint](CHECKPOINT_2026-12-18_STAGING_BASELINE.md).
 
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
-Pembaruan: 2026-Dec-18 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero. Status aktif pada branch `uat03/packing-surplus-e4bc84f`; ringkasan main 15 Desember dipertahankan sebagai baseline historis.
+Pembaruan: 2026-Dec-21 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero. Status aktif pada branch `uat03/packing-surplus-e4bc84f`; ringkasan main 15 Desember dipertahankan sebagai baseline historis.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.
 
 ## 0. START HERE — urutan membaca
 1. Baca file ini secara utuh sebelum mengusulkan desain, mengubah kode atau meminta audit.
-2. Untuk status aktif UAT-03 baca [checkpoint Packing Surplus](CHECKPOINT_2026-12-17_UAT03_PACKING_SURPLUS.md) dan [guard Publish P1](UAT03_20261216_PLANNING_P1.md). Keduanya memuat bukti runtime dan penerimaan owner terbaru. Untuk baseline historis main baca [BD dan late SO](DESIGN_2026-12-15_YA_PRODUCTION_BD_LATE_SO.md), [UAT-02](CHECKPOINT_2026-12-14_UAT02_MASTER_ONLY.md), dan [WIP](CHECKPOINT_2026-12-12_WIP_MANAGEMENT_DESIGN.md).
+2. Untuk status aktif DEV baca [handover Picking SO dan Go Live](CHECKPOINT_2026-12-21_DEV_PICKING_SO_GO_LIVE.md) dan [rekonsiliasi akhir](CHECKPOINT_2026-12-21_REKONSILIASI_AKHIR_DEV.md). Untuk riwayat UAT-03 baca [checkpoint Packing Surplus](CHECKPOINT_2026-12-17_UAT03_PACKING_SURPLUS.md) dan [guard Publish P1](UAT03_20261216_PLANNING_P1.md). Keduanya memuat bukti runtime dan penerimaan owner pada tahap tersebut. Untuk baseline historis main baca [BD dan late SO](DESIGN_2026-12-15_YA_PRODUCTION_BD_LATE_SO.md), [UAT-02](CHECKPOINT_2026-12-14_UAT02_MASTER_ONLY.md), dan [WIP](CHECKPOINT_2026-12-12_WIP_MANAGEMENT_DESIGN.md).
 3. Baca checkpoint terkait dependency yang akan disentuh, melalui indeks rujukan di bawah; periksa source aktual sebelum coding. Catatan historis bukan status terkini.
 4. Rekonsiliasi keputusan owner terbaru dengan status yang sudah terbukti. Jika ada konflik, tandai; jangan menghidupkan kembali proposal yang telah diganti. Jangan ulang tes PASS tanpa perubahan dependency atau alasan spesifik.
 5. Setelah milestone, catat bukti, commit, DB/host, batas QA, next action pada checkpoint rinci DAN ringkas perubahan status di file ini. Update pointer checkpoint aktif bila scope berpindah. Jangan hilangkan backlog.

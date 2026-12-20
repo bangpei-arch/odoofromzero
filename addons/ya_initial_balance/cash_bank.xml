@@ -1,0 +1,71 @@
+<odoo>
+  <record id="cash_rule" model="ir.rule">
+    <field name="name">Saldo awal kas per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_cash"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="cash_list" model="ir.ui.view">
+    <field name="name">ya.opening.cash.list</field>
+    <field name="model">ya.opening.cash</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0" decoration-muted="state=='reversed'">
+        <field name="cutoff"/><field name="journal_id"/><field name="unit"/><field name="title"/>
+        <field name="proof"/><field name="physical"/><field name="adjustment"/><field name="amount"/>
+        <field name="state" widget="badge" decoration-success="state=='matched'" decoration-warning="state=='review'"/>
+        <button name="action_match" string="Cocokkan" type="object" invisible="state!='open'"/>
+      </list>
+    </field>
+  </record>
+  <record id="cash_form" model="ir.ui.view">
+    <field name="name">ya.opening.cash.form</field>
+    <field name="model">ya.opening.cash</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0" duplicate="0">
+        <header>
+          <button name="action_match" type="object" string="Cocokkan" class="btn-primary" invisible="state!='open'"/>
+          <field name="demo" invisible="1"/>
+          <button name="action_test_statement" string="Uji Mutasi Sementara" type="object" invisible="not demo or state!='open'" confirm="Coba rekonsiliasi dan pembatalan dengan mutasi sementara di DEV? Saldo dan status akan kembali seperti semula."/>
+          <button name="action_unmatch" type="object" string="Batalkan Pencocokan" invisible="not checked_by or state=='reversed'" confirm="Batalkan pencocokan baris ini? Untuk dana tertunda, mutasi bank akan kembali ke akun suspense."/>
+          <field name="state" widget="statusbar" statusbar_visible="open,matched,reversed"/>
+        </header>
+        <sheet>
+          <h1><field name="title"/></h1>
+          <group>
+            <group><field name="cutoff"/><field name="journal_id"/><field name="unit"/><field name="proof"/><field name="account_id"/><field name="move_id"/><field name="run_id"/></group>
+            <group><field name="physical"/><field name="adjustment"/><field name="reason"/><field name="amount"/><field name="pending"/></group>
+          </group>
+          <div class="alert alert-info" role="alert" invisible="not pending">Pilih satu mutasi bank setelah cut-off yang belum dicocokkan. Jurnal dan nilai bertanda harus sesuai. Proses ini memakai jurnal mutasi yang sudah ada.</div>
+          <group invisible="not checked_by"><field name="checked_by"/><field name="checked_on"/><field name="evidence"/><field name="bank_id" invisible="not pending"/></group>
+          <field name="audit" invisible="not audit"/>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="match_form" model="ir.ui.view">
+    <field name="name">ya.opening.match.form</field>
+    <field name="model">ya.opening.match</field>
+    <field name="arch" type="xml">
+      <form>
+        <group>
+          <field name="cash_id" readonly="1" force_save="1"/><field name="journal_id"/>
+          <field name="pending" invisible="1"/>
+          <field name="observed" invisible="pending"/>
+          <field name="adjustment" invisible="pending"/>
+          <field name="difference" invisible="pending"/>
+          <field name="evidence" invisible="pending" required="not pending"/>
+          <field name="bank_id" invisible="not pending" required="pending" domain="[('journal_id','=',journal_id),('is_reconciled','=',False)]" options="{'no_create':True,'no_open':True}"/>
+        </group>
+        <footer>
+          <button name="action_confirm" type="object" string="Konfirmasi Pencocokan" class="btn-primary" confirm="Cocokkan dengan bukti terpilih? Mutasi untuk dana tertunda akan direkonsiliasi di DEV."/>
+          <button special="cancel" string="Batal"/>
+        </footer>
+      </form>
+    </field>
+  </record>
+  <record id="cash_action" model="ir.actions.act_window">
+    <field name="name">Kas &amp; Bank Awal</field>
+    <field name="res_model">ya.opening.cash</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="cash_menu" name="Kas &amp; Bank Awal" parent="opening_root" action="cash_action" sequence="40" groups="account.group_account_manager"/>
+</odoo>

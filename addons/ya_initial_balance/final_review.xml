@@ -1,0 +1,78 @@
+<odoo>
+  <record id="final_company" model="ir.rule">
+    <field name="name">Checklist go live per perusahaan</field>
+    <field name="model_id" ref="model_ya_opening_check"/>
+    <field name="domain_force">[('company_id','in',company_ids)]</field>
+  </record>
+  <record id="final_list" model="ir.ui.view">
+    <field name="name">ya.opening.final.list</field><field name="model">ya.opening.run</field>
+    <field name="priority">98</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <header><button name="%(start)d" type="action" string="Upload dan Simulasi" display="always"/></header>
+        <field name="cutoff" string="Cut-off"/><field name="filename" string="Excel"/>
+        <field name="company_id"/><field name="move_id"/><field name="status"/>
+        <button name="action_final_review" type="object" string="Periksa" class="btn-primary"/>
+      </list>
+    </field>
+  </record>
+  <record id="final_form" model="ir.ui.view">
+    <field name="name">ya.opening.final.form</field><field name="model">ya.opening.run</field>
+    <field name="priority">98</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0" duplicate="0">
+        <header>
+          <button name="action_final_review" type="object" string="Periksa Ulang" class="btn-primary"/>
+          <button name="action_export_final" string="Unduh Rekonsiliasi Excel" type="object"/>
+          <field name="final_status" widget="badge" decoration-danger="final_status=='hold'" decoration-success="final_status=='ready'" decoration-warning="final_status=='manual'"/>
+        </header>
+        <sheet>
+          <h1>Rekonsiliasi Akhir</h1>
+          <group><group><field name="filename" string="Excel"/><field name="cutoff" string="Cut-off"/><field name="company_id"/></group>
+          <group><field name="status"/><field name="move_id"/><field name="final_progress"/></group></group>
+          <p>Periksa ulang setelah perubahan. Laporan ini tidak membuat jurnal, mengubah saldo, atau mengaktifkan go live.</p>
+          <notebook>
+            <page string="Saldo dan jurnal"><field name="final_report" widget="html" nolabel="1"/></page>
+            <page string="Checklist Go Live">
+              <p>Gunakan tombol Perbarui untuk mencatat PIC dan bukti. Data Excel menjadi catatan awal. Hari pertama dievaluasi setelah peluncuran.</p>
+              <field name="check_ids" nolabel="1">
+                <list create="0" edit="0" delete="0">
+                  <button name="action_edit" type="object" string="Perbarui"/>
+                  <field name="phase"/><field name="task"/><field name="pic"/>
+                  <field name="target_date"/><field name="state" widget="badge" decoration-success="state=='done'" decoration-danger="state=='blocked'"/>
+                  <field name="proof" optional="show"/><field name="checked_by" optional="hide"/>
+                </list>
+              </field>
+            </page>
+          </notebook>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="final_update" model="ir.ui.view">
+    <field name="name">ya.opening.update.form</field><field name="model">ya.opening.update</field>
+    <field name="arch" type="xml"><form>
+      <group>
+        <field name="check_id" invisible="1"/><field name="phase"/><field name="task"/>
+        <field name="hint" invisible="not hint"/><field name="pic"/><field name="target_date"/>
+        <field name="state"/><field name="proof" required="state in ('done','blocked','na')"/>
+        <field name="history" invisible="not history"/>
+      </group>
+      <footer><button name="action_save" type="object" string="Simpan Pemeriksaan" class="btn-primary"/>
+        <button string="Batal" special="cancel"/></footer>
+    </form></field>
+  </record>
+  <record id="final_action" model="ir.actions.act_window">
+    <field name="name">Rekonsiliasi Akhir dan Go Live</field>
+    <field name="res_model">ya.opening.run</field><field name="view_mode">list,form</field>
+    <field name="domain">[('debit','&gt;',0),('active_day','!=',False)]</field>
+    <field name="help" type="html"><p>Belum ada neraca aktif. Buka Upload dan Simulasi, pilih contoh atau unggah neraca Excel, lalu Simpan Simulasi.</p></field>
+  </record>
+  <record id="final_action_list" model="ir.actions.act_window.view">
+    <field name="sequence">1</field><field name="view_mode">list</field><field name="view_id" ref="final_list"/><field name="act_window_id" ref="final_action"/>
+  </record>
+  <record id="final_action_form" model="ir.actions.act_window.view">
+    <field name="sequence">2</field><field name="view_mode">form</field><field name="view_id" ref="final_form"/><field name="act_window_id" ref="final_action"/>
+  </record>
+  <menuitem id="final_menu" name="Rekonsiliasi Akhir dan Go Live" parent="opening_root" action="final_action" sequence="90" groups="account.group_account_manager"/>
+</odoo>

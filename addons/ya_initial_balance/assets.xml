@@ -1,0 +1,47 @@
+<odoo>
+  <record id="asset_list" model="ir.ui.view">
+    <field name="name">ya.opening.asset.list</field>
+    <field name="model">account.asset</field>
+    <field name="priority">95</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="code" string="Kode"/><field name="name" string="Aset"/>
+        <field name="ya_location"/><field name="purchase_value" string="Perolehan"/>
+        <field name="value_depreciated" string="Akumulasi"/><field name="value_residual" string="Nilai buku"/>
+        <field name="ya_next"/><field name="state"/>
+      </list>
+    </field>
+  </record>
+  <record id="asset_form" model="ir.ui.view">
+    <field name="name">ya.opening.asset.form</field>
+    <field name="model">account.asset</field>
+    <field name="priority">95</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0" duplicate="0">
+        <header>
+          <button name="action_next_depreciation" type="object" string="Posting Penyusutan Berikutnya" class="btn-primary" invisible="state != 'open'" confirm="Posting satu periode yang sudah jatuh tempo?"/>
+          <button name="action_reverse_last" type="object" string="Balik Penyusutan Terakhir" confirm="Buat jurnal pembalik untuk penyusutan terakhir?" invisible="state == 'removed'"/>
+          <field name="state" widget="statusbar"/>
+        </header>
+        <sheet>
+          <h1><field name="name"/></h1>
+          <group><group><field name="code"/><field name="ya_location"/><field name="date_start" string="Tanggal perolehan"/><field name="ya_run_id" string="Saldo awal"/><field name="profile_id" options="{'no_open':True}"/></group>
+          <group><field name="purchase_value" string="Perolehan"/><field name="value_depreciated" string="Akumulasi"/><field name="value_residual" string="Nilai buku"/><field name="ya_months"/><field name="ya_next"/></group></group>
+          <notebook><page string="Jadwal garis lurus">
+            <p>Baris awal mencatat perolehan dan akumulasi lama tanpa membuat jurnal tambahan.</p>
+            <field name="depreciation_line_ids"><list default_order="line_date,id" create="0" edit="0" delete="0">
+              <field name="line_date" string="Tanggal"/><field name="type" string="Jenis"/><field name="init_entry" string="Awal"/>
+              <field name="amount" string="Jumlah"/><field name="move_id" string="Jurnal"/>
+            </list></field>
+          </page><page string="Riwayat jurnal penyusutan"><field name="ya_moves"><list><field name="date"/><field name="name"/><field name="ref"/><field name="reversal_move_ids" widget="many2many_tags"/></list></field></page></notebook>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="asset_action" model="ir.actions.act_window">
+    <field name="name">Aset Tetap Awal</field><field name="res_model">account.asset</field>
+    <field name="view_mode">list,form</field><field name="domain">[('ya_run_id','!=',False)]</field>
+    <field name="view_ids" eval="[(5,0,0),(0,0,{'sequence':1,'view_mode':'list','view_id':ref('asset_list')}),(0,0,{'sequence':2,'view_mode':'form','view_id':ref('asset_form')})]"/>
+  </record>
+  <menuitem id="asset_menu" name="Aset Tetap Awal" parent="opening_root" action="asset_action" sequence="60" groups="account.group_account_manager"/>
+</odoo>

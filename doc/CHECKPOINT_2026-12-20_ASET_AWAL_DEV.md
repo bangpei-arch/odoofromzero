@@ -1,0 +1,13 @@
+# Aset tetap dan akumulasi awal, 20 Desember 2026 WIB
+
+Lanjutan [DP](CHECKPOINT_2026-12-20_DP_AWAL_DEV.md), [posting](CHECKPOINT_2026-12-20_POSTING_SALDO_DEV.md) dan [simulasi](CHECKPOINT_2026-12-20_INITIAL_BALANCE_DEV.md). Branch uat03/packing-surplus-e4bc84f. ya_initial_balance 19.0.1.6.0 hanya DEV uat-03-data. Backup source dan dev.dump di /root/dev-openasset.g7wQL8lz, pg_restore daftar dan baca lengkap ke /dev/null lulus. 19 file sama SHA256. Service odoo-uat03 aktif, login port 8083 HTTP 200. Staging dan production tidak disentuh.
+
+## Alur GUI
+
+Accounting → Initial Balance & Go Live → Upload dan Simulasi → Coba Aset Tetap atau unduh template baru. Sheet Aset A–M memuat kode unik maksimal 32 karakter, nama, lokasi, tanggal perolehan, harga, akumulasi, nilai buku rumus, sisa bulan, metode Garis Lurus, akun aset, akun akumulasi, tanggal penyusutan pertama setelah cut-off dan akun beban. IDR, nilai residu akhir nol, 1–600 bulan, tanggal akhir bulan dipertahankan. Aset habis memakai 0 bulan dan tanggal berikutnya kosong. Belum mencakup tanah tanpa penyusutan atau metode lain. Finance memeriksa akun, sisa umur dan tanggal. Akun lawan contoh 31510010 hanya ilustrasi. Neraca riil perlu memuat semua kelompok dalam satu pembukaan aktif.
+
+Simpan Simulasi → Posting Jurnal Saja → Aset Tetap Awal (aksi 724). Satu MISC sesuai neraca. Kartu OCA account_asset_management dengan profil per aset, tanpa mengubah default akun akhir. Perolehan dan akumulasi historis berupa init_entry tanpa beban baru. Jadwal terkunci. Posting Penyusutan Berikutnya untuk satu periode jatuh tempo. Balik Penyusutan Terakhir satu per satu sebelum Riwayat Simulasi → Rollback Saldo Awal. Jurnal asli dan pembalik dipertahankan, kartu dan profil khusus diarsipkan.
+
+## Bukti
+
+7 tes lokal script/test_ya_initial_balance.py lulus. script/test_ya_opening_asset_dev.py via Odoo Form dan ORM Administrator dengan rollback. Contoh oven 1210015 debit 12 juta, 1210016 kredit 4 juta, 31510010 kredit 8 juta. Cut-off 31 Oktober 2026. Delapan jadwal 1 juta sampai 30 Juni 2027. 30 November debit 5121033 kredit 1210016, nilai buku 7 juta lalu kembali 8 juta setelah pembalikan. Posting ulang setelah pembalikan dan rollback lulus. Tolak posting ganda, baris historis, lompat periode, periode mendatang, rollback saat ada penyusutan, pembalikan dua kali dan posting kartu arsip. Skenario dua aset termasuk habis sejak awal dan periode terakhir tutup lalu buka kembali lulus. Setelah uji 12 jurnal, 42 baris, 4753 mutasi stok, 2086 quant, 5 rekonsiliasi parsial, 5 pembayaran. Nol simulasi, aset, baris aset dan profil tersisa. Belum diuji dua sesi serentak atau klik browser. Menunggu tes GUI owner.
