@@ -1,9 +1,11 @@
 # MASTER PROJECT STATUS — ODOO FROM ZERO
 **WAJIB DIBACA PERTAMA SETIAP PINDAH SESSION / HANDOVER.**
-Pembaruan: 2026-Dec-15 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero, main.
+Pembaruan: 2026-Dec-20 WIB. Scope: YA Bakery, Odoo 19 Community, repository bangpei-arch/odoofromzero, main.
 Status ini merangkum keputusan owner, source repository dan bukti terminal/GUI yang dilaporkan. Bukan audit live seluruh database atau sertifikasi Go Live. Dokumen ini harus diperbarui setiap milestone dan perubahan prioritas, bukan diganti dengan checkpoint sempit.
 
-**18 Des 2026 WIB — scope aktif setelah pemisahan environment**
+**20 Des 2026 WIB — checkpoint aktif DEV**. Source BT, Ready Stock tahap 1–5 dan checklist produksi berada di branch `uat03/packing-surplus-e4bc84f`. Baca [handover DEV dan bukti uji](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/CHECKPOINT_2026-12-20_DEV_BT_RSD_CHECKLIST.md) dan [master status branch aktif](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/MASTER_PROJECT_STATUS.md). Versi yang diaudit tersimpan di [commit 7fc8518](https://github.com/bangpei-arch/odoofromzero/commit/7fc85183dba61e7a828d5107c8a4e06049b25bb0). Target saat ini hanya `uat-03-data`. Main menyimpan penunjuk, belum memuat source fitur tersebut. Uji owner BT dan Ready Stock masih perlu dilengkapi.
+
+**Riwayat 18 Des 2026 WIB — pemisahan environment**
 
 Pekerjaan Odoo terbaru yang telah diuji berada pada branch [`uat03/packing-surplus-e4bc84f`](https://github.com/bangpei-arch/odoofromzero/tree/uat03/packing-surplus-e4bc84f), belum digabungkan ke `main`. Baca [master status branch aktif](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/MASTER_PROJECT_STATUS.md), [checkpoint Packing Surplus](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/CHECKPOINT_2026-12-17_UAT03_PACKING_SURPLUS.md), [checkpoint guard Publish P1](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/UAT03_20261216_PLANNING_P1.md) dan [konfigurasi environment aktif](https://github.com/bangpei-arch/odoofromzero/blob/uat03/packing-surplus-e4bc84f/doc/ENVIRONMENT_ERP19632.md) sebelum melanjutkan scope ini. Ringkasan main di bawah adalah baseline historis; status fitur di branch aktif tidak boleh disimpulkan tersedia di main.
 
